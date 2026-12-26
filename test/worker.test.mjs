@@ -81,9 +81,17 @@ run("password guessing is slowed, per address", async ({ login }) => {
   assert.equal((await login()).status, 429); assert.equal((await login(PW, "5.5.5.5")).status, 200);
 });
 
-for (const pw of ["", "short"]) run(`refuses to open with password "${pw}"`, async ({ f, login }) => {
-  assert.equal((await login(pw)).status, 503); assert.equal((await f("/api/stats")).status, 503);
-}, { ADMIN_PASSWORD: pw });
+run("a password that is too short never opens the dashboard", async ({ f, login }) => {
+  assert.equal((await login("short")).status, 503); assert.equal((await f("/api/stats")).status, 503);
+}, { ADMIN_PASSWORD: "short" });
+
+run("no password: anyone can read, nobody can export, IDs still use a random secret", async ({ hit, f, db, login }) => {
+  await hit();
+  const r = await f("/api/stats?since=0"); assert.equal(r.status, 200);
+  const j = await r.json(); assert.equal(j.totals.total, 1); assert.equal(j.open, true); assert.ok(!("visitor" in j.list[0]));
+  assert.equal((await f("/api/export.csv")).status, 503); assert.equal((await login("")).status, 503);
+  assert.ok((await db.prepare("SELECT v FROM meta WHERE k = 'salt'").first()).v.length > 60);
+}, { ADMIN_PASSWORD: "" });
 
 run("filters, ranges and paging", async ({ hit, stats, db }) => {
   await hit({ body: { r: "https://google.com/" } }); await hit({ ip: "2.2.2.2", cf: PLACES.sh });
@@ -104,11 +112,18 @@ run("CSV cannot smuggle spreadsheet formulas", async ({ hit, f, cookie }) => {
 });
 
 run("public map shows totals only", async ({ hit, f }) => {
-  assert.match(await (await f("/map.svg")).text(), /0 visits/); // an empty map must not stick
+  assert.match(await (await f("/map.svg")).text(), /Be the first to drop by/); // an empty map must not stick
   await hit({ body: { p: "/private-page", r: "https://ref.example/" } }); await hit({ ip: "2.2.2.2", cf: PLACES.sh });
   const r = await f("/map.svg"), t = await r.text();
   assert.match(r.headers.get("content-type"), /svg/); assert.match(t, /2 visits from 2 countries/);
-  assert.equal((t.match(/<circle/g) || []).length, 2); assert.ok(!/private-page|ref\.example|San Francisco|37\.77/.test(t));
+  assert.equal((t.match(/class="v"/g) || []).length, 2); assert.ok(!/private-page|ref\.example|San Francisco|37\.77/.test(t));
+});
+run("map takes the page's color and ignores bad ones", async ({ hit, f }) => {
+  await hit();
+  const get = async (q) => (await f("/map.svg" + q)).text();
+  assert.match(await get("?ink=3a2f2a"), /stroke="#3a2f2a"/); assert.ok(!(await get("?ink=3a2f2a")).includes('fill="url(#b)"'));
+  assert.ok((await get("?theme=dark")).includes('fill="url(#b)"'));
+  for (const q of ["", "?theme=light", "?theme=constructor", '?ink="><script>', "?ink=zzzzzz"]) { const t = await get(q); assert.match(t, /stroke="#10262e"/, q); assert.ok(!t.includes("<script")); }
 });
 run("public map can be turned off", async ({ f }) => assert.equal((await f("/map.svg")).status, 404), { PUBLIC_MAP: "off" });
 
