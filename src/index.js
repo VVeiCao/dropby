@@ -1,5 +1,4 @@
-import { MAP_W, MAP_H, project } from "../public/world.js";
-import { DOTS } from "./dots.js";
+import { DOTS, daylight, MAP_W, MAP_H, project } from "../public/world.js";
 
 const SESSION_GAP = 30 * 60;        // seconds without a page view before a new visit starts
 const LOGIN_DAYS = 30;
@@ -185,9 +184,13 @@ async function mapSvg(env, q) {
     const { results } = await env.DB.prepare("SELECT country, lat, lon, n FROM places ORDER BY n DESC LIMIT 3000").all();
     memo = { at: now(), rows: results };
   }
-  // The default colors read well on both light and dark pages; ?theme= tunes them for one.
-  const c = { light: { land: "#c3ccd8", text: "#5f6b7a", dot: "#2f7df6" }, dark: { land: "#465062", text: "#a9b4c2", dot: "#5aa9ff" } }[q.get("theme")]
-    || { land: "#8d99aa", text: "#7a8696", dot: "#3b8bff", soft: true };
+  // "night" is a dark card for any page. "light" and "dark" have no background, for pages of that color.
+  const themes = {
+    night: { land: "#2f6069", day: "#6fa3a8", text: "#f4e9dc", sub: "#8fb0b3", glow: "#ff9a55", core: "#ffd3a3" },
+    dark: { land: "#3c4a4e", day: "#7f9296", text: "#f0ebe4", sub: "#93a3a6", glow: "#ff9a55", core: "#ffd3a3" },
+    light: { land: "#c9d3d3", day: "#8fa6a8", text: "#10262e", sub: "#5c7075", glow: "#f07f3c", core: "#e8692a" },
+  };
+  const name = Object.hasOwn(themes, q.get("theme") || "") ? q.get("theme") : "night", c = themes[name];
   const bins = new Map();
   let total = 0; const countries = new Set();
   for (const r of memo.rows) {
@@ -198,13 +201,17 @@ async function mapSvg(env, q) {
   }
   const top = [...bins].sort((x, y) => y[1] - x[1]), max = Math.max(1, top[0]?.[1] || 1);
   const spots = top.map(([k, n], i) => {
-    const [x, y] = project(...k.split(",").map(Number)).map((v) => v.toFixed(1)), r = 4.5 + 7 * Math.sqrt(n / max);
-    const ring = i < 12 ? `<circle class="p" r="${r.toFixed(1)}" style="animation-delay:-${((i * 1.7) % 4).toFixed(1)}s"/>` : "";
-    return `<g class="v" transform="translate(${x} ${y})"><circle r="${(r * 3).toFixed(1)}" fill="url(#g)"/>${ring}<circle r="${r.toFixed(1)}" fill="${c.dot}"/><circle r="${(r * 0.42).toFixed(1)}" fill="#fff"/></g>`;
+    const [x, y] = project(...k.split(",").map(Number)).map((v) => v.toFixed(1)), r = 2.6 + 3.6 * Math.sqrt(n / max);
+    return `<g class="v" transform="translate(${x} ${y})"><circle${i < 16 ? ` class="g" style="animation-delay:-${((i * 1.3) % 5).toFixed(1)}s"` : ""} r="${(r * 5.5).toFixed(1)}" fill="url(#g)"/><circle r="${r.toFixed(1)}" fill="${c.core}"/></g>`;
   }).reverse().join("");
-  const f = (n, one, many) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
-  const label = total ? `${f(total, "visit", "visits")} from ${f(countries.size, "country", "countries")}` : "Be the first to drop by";
-  return new Response(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MAP_W} ${MAP_H + 66}" role="img" aria-label="${label}"><defs><radialGradient id="g"><stop stop-color="${c.dot}" stop-opacity=".5"/><stop offset="1" stop-color="${c.dot}" stop-opacity="0"/></radialGradient></defs><style>.p{fill:none;stroke:${c.dot};stroke-width:2;transform-box:fill-box;transform-origin:center;animation:p 4s ease-out infinite}@keyframes p{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(3.4);opacity:0}}@media(prefers-reduced-motion:reduce){.p{animation:none;opacity:0}}</style><path d="${DOTS}" fill="none" stroke="${c.land}" stroke-opacity="${c.soft ? 0.55 : 1}" stroke-width="4.6" stroke-linecap="round"/>${spots}<text x="${MAP_W / 2}" y="${MAP_H + 46}" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="30" font-weight="500" letter-spacing=".6" fill="${c.text}">${label}</text></svg>`, {
+  const num = (n) => n.toLocaleString("en-US");
+  const label = total ? `${num(total)} ${total === 1 ? "visit" : "visits"} from ${num(countries.size)} ${countries.size === 1 ? "country" : "countries"}` : "Be the first to drop by";
+  const pad = 44, w = MAP_W + pad * 2, base = MAP_H + pad + 62, h = base + 38;
+  const caption = total
+    ? `<text x="${pad + 6}" y="${base}" font-size="36" font-weight="600" fill="${c.text}">${num(total)}<tspan dx="12" font-size="25" font-weight="400" fill="${c.sub}">${total === 1 ? "visit" : "visits"}</tspan></text><text x="${w - pad - 6}" y="${base}" text-anchor="end" font-size="25" fill="${c.sub}">${num(countries.size)} ${countries.size === 1 ? "country" : "countries"}</text>`
+    : `<text x="${w / 2}" y="${base}" text-anchor="middle" font-size="27" fill="${c.sub}">${label}</text>`;
+  const back = name === "night" ? `<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0f3a43"/><stop offset="1" stop-color="#071d24"/></linearGradient>` : "";
+  return new Response(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}"><defs>${back}<radialGradient id="g"><stop stop-color="${c.glow}" stop-opacity=".85"/><stop offset=".35" stop-color="${c.glow}" stop-opacity=".28"/><stop offset="1" stop-color="${c.glow}" stop-opacity="0"/></radialGradient><filter id="s" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="26"/></filter><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${MAP_W}" height="${MAP_H}"><path d="${daylight(Date.now())}" fill="#fff" filter="url(#s)"/></mask><path id="d" d="${DOTS}" fill="none" stroke-width="3.5" stroke-linecap="round"/></defs><style>text{font-family:Geist,Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.2px}.g{animation:g 5s ease-in-out infinite}@keyframes g{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.g{animation:none}}</style>${back && `<rect width="${w}" height="${h}" rx="36" fill="url(#b)"/>`}<g transform="translate(${pad} ${pad})"><use href="#d" stroke="${c.land}"/><g mask="url(#m)"><use href="#d" stroke="${c.day}"/></g>${spots}</g>${caption}</svg>`, {
     headers: { "content-type": "image/svg+xml; charset=utf-8", "cache-control": total ? "public, max-age=300" : "no-store", "access-control-allow-origin": "*", "x-content-type-options": "nosniff" },
   });
 }
