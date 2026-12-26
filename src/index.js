@@ -1,0 +1,225 @@
+import { LAND, MAP_W, MAP_H, project } from "../public/world.js";
+
+const SESSION_GAP = 30 * 60;        // seconds without a page view before a new visit starts
+const LOGIN_DAYS = 30;
+const PAGE_SIZE = 100;
+const MAX_CSV = 50000;
+const BOT = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|curl|wget|python|scrapy|httpclient|facebookexternalhit|embedly/i;
+
+const SCHEMA = [
+  `CREATE TABLE IF NOT EXISTS visits (
+    id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, last INTEGER NOT NULL, visitor TEXT NOT NULL,
+    host TEXT, path TEXT, source TEXT NOT NULL, country TEXT, region TEXT, city TEXT,
+    lat REAL, lon REAL, views INTEGER NOT NULL DEFAULT 1)`,
+  `CREATE INDEX IF NOT EXISTS visits_ts ON visits (ts)`,
+  `CREATE INDEX IF NOT EXISTS visits_visitor ON visits (visitor, last)`,
+  // Running totals, so the public map never has to scan the visits table.
+  `CREATE TABLE IF NOT EXISTS places (
+    country TEXT NOT NULL, region TEXT NOT NULL, city TEXT NOT NULL,
+    lat REAL, lon REAL, n INTEGER NOT NULL, PRIMARY KEY (country, region, city)) WITHOUT ROWID`,
+  `CREATE TABLE IF NOT EXISTS logins (who TEXT NOT NULL, ts INTEGER NOT NULL)`,
+];
+let ready;
+const setup = (db) => (ready ??= db.batch(SCHEMA.map((s) => db.prepare(s))).catch((e) => { ready = undefined; throw e; }));
+
+const now = () => Math.floor(Date.now() / 1000);
+const clip = (v, n) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, n) : "");
+const enc = new TextEncoder();
+async function hmac(key, msg) {
+  const k = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const out = new Uint8Array(await crypto.subtle.sign("HMAC", k, enc.encode(msg)));
+  return [...out].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function sameText(a, b) { // both are fixed-length digests
+  if (a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+const json = (data, status = 200, headers = {}) =>
+  new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
+
+const hasPassword = (env) => String(env.ADMIN_PASSWORD || "").length >= 8;
+
+const allowedSites = (env) => String(env.SITES || "").toLowerCase().split(/[\s,]+/).filter(Boolean)
+  .map((s) => s.replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^www\./, ""));
+
+// ---------- recording ----------
+async function hit(req, env) {
+  const done = new Response(null, { status: 204, headers: { "access-control-allow-origin": "*" } });
+  if (Number(req.headers.get("content-length") || 0) > 4096) return done;
+  const ua = req.headers.get("user-agent") || "";
+  if (!ua || BOT.test(ua)) return done;
+  let b;
+  try { b = JSON.parse((await req.text()).slice(0, 4096)); } catch { return done; }
+  if (!b || typeof b !== "object") return done;
+
+  const strip = (h) => h.toLowerCase().replace(/^www\./, "");
+  let host = "";
+  try { host = strip(new URL(req.headers.get("origin")).hostname); } catch { return done; }
+  const sites = allowedSites(env);
+  if (sites.length && !sites.includes(host)) return done;
+
+  let source = clip(b.s, 100);
+  if (!source && b.r) {
+    try { const r = strip(new URL(b.r).hostname); if (r !== host) source = clip(r, 100); } catch {}
+  }
+  const cf = req.cf || {}, t = now();
+  const country = /^[A-Z]{2}$/.test(cf.country || "") ? cf.country : "";
+  const region = clip(cf.region, 100), city = clip(cf.city, 100);
+  const num = (v) => (v != null && v !== "" && Number.isFinite(+v) ? Math.round(+v * 100) / 100 : null);
+  const lat = num(cf.latitude), lon = num(cf.longitude);
+  // The IP address is only used here, to tell visitors apart for one day. It is never stored.
+  const ip = req.headers.get("cf-connecting-ip") || "";
+  const visitor = (await hmac(env.ADMIN_PASSWORD || "unset", `v|${new Date().toISOString().slice(0, 10)}|${ip}|${ua}`)).slice(0, 24);
+
+  await setup(env.DB);
+  const cont = await env.DB.prepare(
+    `UPDATE visits SET last = ?1, views = views + 1 WHERE id =
+     (SELECT id FROM visits WHERE visitor = ?2 AND last > ?3 ORDER BY last DESC LIMIT 1)`
+  ).bind(t, visitor, t - SESSION_GAP).run();
+  if (cont.meta.changes) return done;
+  await env.DB.batch([
+    env.DB.prepare(`INSERT INTO visits (ts, last, visitor, host, path, source, country, region, city, lat, lon)
+      VALUES (?1, ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)`)
+      .bind(t, visitor, host, clip(b.p, 300), source, country, region, city, lat, lon),
+    env.DB.prepare(`INSERT INTO places (country, region, city, lat, lon, n) VALUES (?1, ?2, ?3, ?4, ?5, 1)
+      ON CONFLICT DO UPDATE SET n = n + 1`).bind(country, region, city, lat, lon),
+  ]);
+  return done;
+}
+
+// ---------- login ----------
+const cookieName = "hv_session";
+async function signedIn(req, env) {
+  const m = (req.headers.get("cookie") || "").match(new RegExp(`(?:^|;\\s*)${cookieName}=(\\d+)\\.([0-9a-f]{64})`));
+  if (!m || !hasPassword(env) || +m[1] < now()) return false;
+  return sameText(m[2], await hmac(env.ADMIN_PASSWORD, `s|${m[1]}`));
+}
+async function login(req, env, url) {
+  if (!hasPassword(env)) return json({ error: "no_password" }, 503);
+  await setup(env.DB);
+  const t = now();
+  const who = (await hmac(env.ADMIN_PASSWORD, `l|${req.headers.get("cf-connecting-ip") || ""}`)).slice(0, 24);
+  const { n } = await env.DB.prepare("SELECT count(*) AS n FROM logins WHERE who = ? AND ts > ?").bind(who, t - 900).first();
+  if (n >= 10) return json({ error: "too_many" }, 429);
+  let given = "";
+  try { given = String((await req.json()).password ?? ""); } catch {}
+  if (!sameText(await hmac("cmp", given), await hmac("cmp", env.ADMIN_PASSWORD))) {
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM logins WHERE ts <= ?").bind(t - 900),
+      env.DB.prepare("INSERT INTO logins VALUES (?, ?)").bind(who, t),
+    ]);
+    return json({ error: "wrong" }, 401);
+  }
+  const exp = t + LOGIN_DAYS * 86400;
+  return json({ ok: true }, 200, { "set-cookie": setCookie(`${exp}.${await hmac(env.ADMIN_PASSWORD, `s|${exp}`)}`, LOGIN_DAYS * 86400, url) });
+}
+const setCookie = (v, age, url) =>
+  `${cookieName}=${v}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${url.protocol === "https:" ? "; Secure" : ""}`;
+
+// ---------- reading ----------
+function filters(q) {
+  const where = [], args = [];
+  const add = (sql, ...v) => { where.push(sql); args.push(...v); };
+  if (q.has("source")) add("source = ?", q.get("source"));
+  if (q.has("city")) add("country = ? AND region = ? AND city = ?", q.get("country") || "", q.get("region") || "", q.get("city"));
+  return { where, args, add, sql: () => (where.length ? " WHERE " + where.join(" AND ") : "") };
+}
+const int = (q, k) => { const v = Math.floor(Number(q.get(k))); return Number.isFinite(v) && v > 0 ? v : 0; };
+
+async function stats(env, q) {
+  await setup(env.DB);
+  const since = int(q, "since"), chartSince = int(q, "chart");
+  const all = filters(q);
+  const ranged = filters(q); ranged.add("ts >= ?", since);
+  const chart = filters(q); chart.add("ts >= ?", chartSince);
+  const list = filters(q); list.add("ts >= ?", since);
+  if (int(q, "before")) list.add("id < ?", int(q, "before"));
+  const run = (sql, ...a) => env.DB.prepare(sql).bind(...a);
+  const listQ = run(`SELECT id, ts, city, region, country, source, host, path, views FROM visits${list.sql()} ORDER BY id DESC LIMIT ${PAGE_SIZE + 1}`, ...list.args);
+  const page = (rows) => ({ list: rows.slice(0, PAGE_SIZE), more: rows.length > PAGE_SIZE });
+  if (int(q, "before")) return page((await listQ.all()).results);
+
+  // When a row is selected, its own panel keeps showing the other rows.
+  const only = (drop) => { const p = new URLSearchParams(q); drop.forEach((k) => p.delete(k)); const f = filters(p); f.add("ts >= ?", since); return f; };
+  const src = only(["source"]), plc = only(["city", "region", "country"]);
+  const [totals, buckets, sources, places, rows] = await env.DB.batch([
+    run(`SELECT count(*) AS total, coalesce(sum(ts >= ?), 0) AS today, coalesce(sum(ts >= ?), 0) AS week, coalesce(sum(ts >= ?), 0) AS month, min(ts) AS first FROM visits${all.sql()}`,
+      int(q, "today"), int(q, "week"), int(q, "month"), ...all.args),
+    run(`SELECT ts / 900 * 900 AS t, count(*) AS n FROM visits${chart.sql()} GROUP BY 1`, ...chart.args),
+    run(`SELECT source, count(*) AS n FROM visits${src.sql()} GROUP BY 1 ORDER BY n DESC, source LIMIT 50`, ...src.args),
+    run(`SELECT country, region, city, avg(lat) AS lat, avg(lon) AS lon, count(*) AS n FROM visits${plc.sql()} GROUP BY 1, 2, 3 ORDER BY n DESC LIMIT 1000`, ...plc.args),
+    listQ,
+  ]);
+  return { totals: totals.results[0], buckets: buckets.results, sources: sources.results, places: places.results, ...page(rows.results) };
+}
+
+async function csv(env, q) {
+  await setup(env.DB);
+  const f = filters(q); f.add("ts >= ?", int(q, "since"));
+  const { results } = await env.DB.prepare(
+    `SELECT ts, city, region, country, source, host, path, views FROM visits${f.sql()} ORDER BY id DESC LIMIT ${MAX_CSV}`).bind(...f.args).all();
+  const cell = (v) => { let s = String(v ?? ""); if (/^[=+\-@]/.test(s)) s = "'" + s; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const lines = results.map((r) => [new Date(r.ts * 1000).toISOString(), r.city, r.region, r.country, r.source || "direct", r.host, r.path, r.views].map(cell).join(","));
+  return new Response("\ufeff" + ["time_utc,city,region,country,source,site,page,views", ...lines].join("\r\n"), {
+    headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": 'attachment; filename="visitors.csv"', "cache-control": "no-store" },
+  });
+}
+
+// ---------- public map: totals only, never single visits ----------
+let memo = { at: 0, rows: [] };
+async function mapSvg(env, q) {
+  if (!memo.rows.length || now() - memo.at > 60) {
+    await setup(env.DB);
+    const { results } = await env.DB.prepare("SELECT country, lat, lon, n FROM places ORDER BY n DESC LIMIT 3000").all();
+    memo = { at: now(), rows: results };
+  }
+  const dark = q.get("theme") === "dark";
+  const c = dark ? { land: "#3a3f47", dot: "#338ced", text: "#efefef" } : { land: "#d5dae1", dot: "#257de0", text: "#191919" };
+  const bins = new Map();
+  let total = 0; const countries = new Set();
+  for (const r of memo.rows) {
+    total += r.n; if (r.country) countries.add(r.country);
+    if (r.lat == null || r.lon == null) continue;
+    const key = `${Math.round(r.lat)},${Math.round(r.lon)}`;
+    bins.set(key, (bins.get(key) || 0) + r.n);
+  }
+  const max = Math.max(1, ...bins.values());
+  const dots = [...bins].map(([k, n]) => {
+    const [x, y] = project(...k.split(",").map(Number));
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(5 + 15 * Math.sqrt(n / max)).toFixed(1)}"/>`;
+  }).join("");
+  const f = (n, one, many) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
+  const label = `${f(total, "visit", "visits")} from ${f(countries.size, "country", "countries")}`;
+  return new Response(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MAP_W} ${MAP_H + 60}" role="img" aria-label="${label}"><path d="${LAND}" fill="${c.land}"/><g fill="${c.dot}" fill-opacity=".6" stroke="${c.dot}">${dots}</g><text x="${MAP_W / 2}" y="${MAP_H + 42}" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="34" fill="${c.text}">${label}</text></svg>`, {
+    headers: { "content-type": "image/svg+xml; charset=utf-8", "cache-control": total ? "public, max-age=300" : "no-store", "access-control-allow-origin": "*", "x-content-type-options": "nosniff" },
+  });
+}
+
+export default {
+  async fetch(req, env) {
+    const url = new URL(req.url), p = url.pathname, m = req.method;
+    if (p === "/hit") {
+      if (m !== "POST") return new Response(null, { status: 405 });
+      try { return await hit(req, env); } catch (e) { console.error("hit", e); return new Response(null, { status: 204 }); }
+    }
+    try {
+      if (p === "/map.svg" && m === "GET") {
+        if (String(env.PUBLIC_MAP).toLowerCase() === "off") return new Response("Not found", { status: 404 });
+        return await mapSvg(env, url.searchParams);
+      }
+      if (p === "/api/login" && m === "POST") return await login(req, env, url);
+      if (p === "/api/logout" && m === "POST") return json({ ok: true }, 200, { "set-cookie": setCookie("", 0, url) });
+      if (p === "/api/stats" || p === "/api/export.csv") {
+        if (!hasPassword(env)) return json({ error: "no_password" }, 503);
+        if (!(await signedIn(req, env))) return json({ error: "login" }, 401);
+        return p === "/api/stats" ? json(await stats(env, url.searchParams)) : await csv(env, url.searchParams);
+      }
+    } catch (e) {
+      console.error(p, e);
+      return json({ error: /limit/i.test(String(e)) ? "limit" : "server" }, 500);
+    }
+    return new Response("Not found", { status: 404 });
+  },
+};
