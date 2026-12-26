@@ -125,6 +125,12 @@ run("map takes the page's color and ignores bad ones", async ({ hit, f }) => {
   assert.ok((await get("?theme=dark")).includes('fill="url(#b)"'));
   for (const q of ["", "?theme=light", "?theme=constructor", '?ink="><script>', "?ink=zzzzzz"]) { const t = await get(q); assert.match(t, /stroke="#10262e"/, q); assert.ok(!t.includes("<script")); }
 });
+run("map color and count can be changed", async ({ hit, f }) => {
+  await hit();
+  const get = async (q) => (await f("/map.svg" + q)).text();
+  assert.match(await get("?accent=7048e8"), /fill="#7048e8"/); assert.match(await get("?theme=dark&accent=7048e8"), /fill="#7048e8"/);
+  assert.ok(!(await get("?count=off")).includes("<text")); assert.ok(!(await get('?accent="onload=x')).includes("onload"));
+});
 run("public map can be turned off", async ({ f }) => assert.equal((await f("/map.svg")).status, 404), { PUBLIC_MAP: "off" });
 
 run("a broken database never breaks the visited site", async ({ hit, db, stats }) => {
