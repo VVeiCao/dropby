@@ -17,7 +17,7 @@
       if ((el.getAttribute("data-map") || "").toLowerCase() === "off" || document.querySelector("img[data-dropby]")) return;
       var theme = el.getAttribute("data-theme"), box = document.getElementById("dropby-map"), img = new Image();
       img.alt = "Visitor map"; img.setAttribute("data-dropby", "");
-      img.style.cssText = "display:block;width:100%;max-width:" + (box ? "100%" : "420px") + ";height:auto;margin:" + (box ? "0" : "40px auto 24px") + ";border:0;clear:both";
+      img.style.cssText = "display:block;width:100%;max-width:" + (box ? "100%" : "480px") + ";height:auto;margin:" + (box ? "0" : "40px auto 24px") + ";border:0;clear:both";
       img.onerror = function () { img.remove(); };
       img.src = base + "/map.svg" + (theme ? "?theme=" + encodeURIComponent(theme) : "");
       (box || document.body).appendChild(img);

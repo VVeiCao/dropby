@@ -1,12 +1,12 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Dropby">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4aa3ff"/><stop offset="1" stop-color="#1b5fc4"/></linearGradient>
-    <linearGradient id="lit" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffd76a"/><stop offset="1" stop-color="#ffb02e"/></linearGradient>
+    <linearGradient id="n" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#12424b"/><stop offset="1" stop-color="#071d24"/></linearGradient>
+    <linearGradient id="d" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#ffe0b5"/><stop offset="1" stop-color="#f7904f"/></linearGradient>
+    <linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f7904f" stop-opacity=".6"/><stop offset="1" stop-color="#f7904f" stop-opacity="0"/></linearGradient>
   </defs>
-  <rect width="128" height="128" rx="30" fill="url(#bg)"/>
-  <ellipse cx="64" cy="106" rx="27" ry="6.5" fill="#0d3f8c" fill-opacity=".38"/>
-  <path d="M64 106C56 94 29 76 29 51a35 35 0 0 1 70 0c0 25-27 43-35 55z" fill="#fff"/>
-  <path d="M48 70V50a16 16 0 0 1 32 0v20z" fill="url(#lit)"/>
-  <path d="M48 70V50a16 16 0 0 1 16-16v43z" fill="#1b5fc4"/>
-  <circle cx="58.6" cy="56" r="2.6" fill="#ffd76a"/>
+  <rect width="128" height="128" rx="29" fill="url(#n)"/>
+  <path d="M34 90h48l10 38H4z" fill="url(#f)"/>
+  <path d="M34 90V50a24 24 0 0 1 48 0v40z" fill="url(#d)"/>
+  <path d="M82 90V50C82 38 76 30 66 27c16-2 38 5 38 27v47z" fill="#2f7780"/>
+  <circle cx="97" cy="73" r="3" fill="#ffd3a3"/>
 </svg>

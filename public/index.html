@@ -11,8 +11,8 @@
 <body>
 <main id="gate" hidden>
   <form id="login" class="card">
-    <img src="/logo.svg" width="56" height="56" alt="">
-    <h1 data-t="title"></h1>
+    <img src="/logo.svg" width="64" height="64" alt="">
+    <h1>Dropby</h1>
     <p id="gate-msg" role="alert"></p>
     <label for="pw" data-t="password"></label>
     <input id="pw" type="password" autocomplete="current-password" required>
@@ -20,21 +20,24 @@
   </form>
 </main>
 <main id="app" hidden>
-  <header>
-    <div class="brand"><img src="/logo.svg" width="32" height="32" alt=""><h1 data-t="title"></h1></div>
-    <div class="actions">
-      <span id="status" role="status"></span>
-      <button id="refresh" data-t="refresh"></button>
-      <a id="export" class="btn" data-t="export"></a>
-      <button id="lang"></button>
-      <button id="logout" data-t="signout"></button>
-    </div>
-  </header>
-  <div id="tiles" role="group"></div>
+  <section id="hero">
+    <header>
+      <div class="brand"><img src="/logo.svg" width="34" height="34" alt=""><h1>Dropby</h1></div>
+      <div class="actions">
+        <span id="status" role="status"></span>
+        <button id="refresh" data-t="refresh"></button>
+        <a id="export" class="btn" data-t="export"></a>
+        <button id="lang"></button>
+        <button id="logout" data-t="signout"></button>
+      </div>
+    </header>
+    <div id="map"></div>
+    <div class="zoom"><button id="zin" aria-label="+">+</button><button id="zout" aria-label="−">−</button></div>
+    <div id="tiles" role="group"></div>
+  </section>
   <div id="chips" hidden></div>
-  <section class="card"><h2 id="chart-title"></h2><div id="chart"></div></section>
   <div class="two">
-    <section class="card"><div class="head"><h2 data-t="map"></h2><div class="zoom"><button id="zin" aria-label="+">+</button><button id="zout" aria-label="−">−</button></div></div><div id="map"></div></section>
+    <section class="card"><h2 id="chart-title"></h2><div id="chart"></div></section>
     <section class="card"><h2 data-t="sources"></h2><div id="sources"></div></section>
   </div>
   <section class="card">

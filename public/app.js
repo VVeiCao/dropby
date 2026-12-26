@@ -1,4 +1,4 @@
-import { LAND, MAP_W, MAP_H, project } from "/world.js";
+import { daylight, DOTS, MAP_W, MAP_H, project } from "/world.js";
 const T = {
   en: { title: "Visitors", password: "Password", signin: "Sign in", refresh: "Refresh", export: "Export CSV", signout: "Sign out", other: "中文",
     today: "Today", week: "This week", month: "This month", all: "All time", map: "Where visitors are", sources: "Where they came from", more: "Show more",
@@ -81,7 +81,7 @@ function drawChart() {
   for (const b of data.buckets) { const k = day(new Date(b.t * 1000)); by.set(k, (by.get(k) || 0) + b.n); }
   const pts = Array.from({ length: n }, (_, i) => { const k = day(new Date(now.getFullYear(), now.getMonth(), now.getDate() - n + 1 + i)); return [k, by.get(k) || 0]; });
   $("chart-title").textContent = t("chart")(n);
-  const W = Math.max(300, $("chart").clientWidth || 1100), H = 200, L = 40, B = 24, top = 10, h = H - B - top;
+  const W = Math.max(300, $("chart").clientWidth || 1100), H = 262, L = 40, B = 24, top = 10, h = H - B - top;
   const peak = Math.max(...pts.map((p) => p[1]), 1), mag = 10 ** Math.floor(Math.log10(peak));
   const step = Math.max(1, [0.5, 1, 2, 5].map((k) => k * mag).find((s) => peak / s <= 4) || 5 * mag), max = Math.ceil(peak / step) * step;
   const g = svg("svg", { viewBox: `0 0 ${W} ${H}`, role: "group", "aria-label": t("chart")(n) }), slot = (W - L) / n, w = Math.max(1, Math.min(24, slot - 2));
@@ -93,7 +93,7 @@ function drawChart() {
   pts.forEach(([k, v], i) => {
     const x = L + slot * i + (slot - w) / 2, bh = (v / max) * h, r = Math.min(4, w / 2, bh), y = top + h - bh;
     g.append(svg("rect", { class: "hit", x: L + slot * i, y: 0, width: slot, height: top + h, tabindex: n <= 60 ? 0 : -1, role: "img", "aria-label": `${k}: ${v}`, ...tips(t("visits")(v), k) }));
-    g.append(svg("path", { class: "bar", "pointer-events": "none", d: v ? `M${x} ${top + h}V${y + r}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}V${top + h}z` : "" }));
+    g.append(svg("path", { class: "bar" + (i === n - 1 ? " now" : ""), "pointer-events": "none", d: v ? `M${x} ${top + h}V${y + r}q0 ${-r} ${r} ${-r}h${w - 2 * r}q${r} 0 ${r} ${r}V${top + h}z` : "" }));
     if ((n - 1 - i) % every === 0 && L + slot * (i + .5) > L + 14) g.append(svg("text", { x: Math.min(W - 16, L + slot * (i + .5)), y: H - 6, "text-anchor": "middle" }, k.slice(5)));
   });
   $("chart").replaceChildren(g);
@@ -101,14 +101,20 @@ function drawChart() {
 let drag = null;
 function drawMap() {
   const z = view[2] / MAP_W, max = Math.max(1, ...data.places.map((p) => p.n));
-  const m = svg("svg", { viewBox: view.join(" "), class: "drag", role: "group", "aria-label": t("map") }, svg("path", { class: "land", d: LAND }));
+  const m = svg("svg", { viewBox: view.join(" "), class: "drag", role: "group", "aria-label": t("map") }, svg("defs", {},
+      svg("radialGradient", { id: "glow" }, svg("stop", { "stop-color": "#ff9a55", "stop-opacity": .85 }), svg("stop", { offset: .35, "stop-color": "#ff9a55", "stop-opacity": .28 }), svg("stop", { offset: 1, "stop-color": "#ff9a55", "stop-opacity": 0 })),
+      svg("filter", { id: "soft", x: "-10%", y: "-10%", width: "120%", height: "120%" }, svg("feGaussianBlur", { stdDeviation: 26 })),
+      svg("mask", { id: "sun", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: MAP_W, height: MAP_H }, svg("path", { d: daylight(Date.now()), fill: "#fff", filter: "url(#soft)" }))),
+    svg("path", { class: "land", d: DOTS }), svg("g", { mask: "url(#sun)" }, svg("path", { class: "land day", d: DOTS })));
   for (const p of data.places) {
     if (p.lat == null || p.lon == null) continue;
     const [x, y] = project(p.lat, p.lon);
     const pick = () => { if (drag?.moved) return; place = same(place, p) ? null : { country: p.country, region: p.region, city: p.city }; load(); };
-    m.append(svg("circle", { class: "dot" + (place && !same(place, p) ? " off" : ""), cx: x, cy: y, r: (5 + 15 * Math.sqrt(p.n / max)) * z, tabindex: 0, role: "button",
+    const r = (3 + 4 * Math.sqrt(p.n / max)) * Math.sqrt(z);
+    m.append(svg("g", { class: "dot" + (place && !same(place, p) ? " off" : ""), tabindex: 0, role: "button", transform: `translate(${x} ${y})`,
       "aria-label": `${placeName(p)}, ${country(p.country)}: ${p.n}`, onclick: pick, onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } },
-      ...tips(t("visits")(p.n), [placeName(p), country(p.country)].filter((v, i, a) => a.indexOf(v) === i).join(", ")) }));
+      ...tips(t("visits")(p.n), [placeName(p), country(p.country)].filter((v, i, a) => a.indexOf(v) === i).join(", ")) },
+      svg("circle", { r: r * 5, fill: "url(#glow)", "pointer-events": "none" }), svg("circle", { class: "core", r }), svg("circle", { r: Math.max(r, 11 * z), fill: "transparent" })));
   }
   m.addEventListener("pointerdown", (e) => { drag = { x: e.clientX, y: e.clientY, v: [...view], moved: false }; });
   $("map").replaceChildren(m);
@@ -135,7 +141,7 @@ function drawSources() {
     el("span", {}, srcName(s.source)), el("b", {}, s.n.toLocaleString()), Object.assign(el("i"), { style: `width:${(s.n / max) * 100}%` }))) : [t("none")]));
 }
 function drawList() {
-  $("list-title").textContent = `${t("list")} · ${t(range)}`;
+  $("list-title").replaceChildren(t("list"), el("small", {}, t(range)));
   $("cols").replaceChildren(...["time", "country", "city", "region", "source", "page", "views"].map((k) => el("th", { class: k === "views" ? "n" : null, scope: "col" }, t(k))));
   const hosts = new Set(rows.map((r) => r.host));
   $("rows").replaceChildren(...rows.map((r) => el("tr", {}, el("td", { class: "t" }, stamp(r.ts)),
@@ -149,7 +155,7 @@ function draw() {
   drawTiles(); drawChips(); drawChart(); drawMap(); drawSources(); drawList();
 }
 function labels() {
-  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en"; document.title = t("title");
+  document.documentElement.lang = lang === "zh" ? "zh-CN" : "en"; document.title = "Dropby";
   for (const e of document.querySelectorAll("[data-t]")) e.textContent = t(e.dataset.t);
   $("lang").textContent = t("other"); $("gate-msg").textContent = gate ? t(gate) : "";
 }
