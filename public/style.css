@@ -40,6 +40,7 @@ th:first-child{border-radius:8px 0 0 8px}th:last-child{border-radius:0 8px 8px 0
 td{padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;max-width:280px;overflow:hidden;text-overflow:ellipsis}
 td.t,td.n,th.n{font-variant-numeric:tabular-nums}td.n,th.n{text-align:right}
 .flag{display:inline-block;width:1.4em;margin-right:10px}
+#open-note{color:var(--ink2);font-size:13px;text-align:center;margin:0}
 #empty{color:var(--ink2);padding:12px;margin:0}#more{margin-top:14px}
 #tip{position:fixed;z-index:9;pointer-events:none;background:var(--ink);color:var(--card);padding:6px 10px;border-radius:8px;font-size:13px;max-width:260px}#tip b{display:block}
 .busy{opacity:.55}

@@ -4,13 +4,13 @@ const T = {
     today: "Today", week: "This week", month: "This month", all: "All time", map: "Where visitors are", sources: "Where they came from", more: "Show more",
     list: "Visits", chart: (n) => `Visits per day, last ${n} days`, time: "Time", country: "Country", city: "City", region: "Region", source: "Source", page: "First page", views: "Pages",
     direct: "Direct or unknown", unknown: "Unknown", none: "No visits in this period yet.", clear: "Show all", visits: (n) => `${n.toLocaleString("en")} visit${n === 1 ? "" : "s"}`, updated: "Updated",
-    no_password: "Set ADMIN_PASSWORD (at least 8 characters) in your Cloudflare Worker settings, then reload this page.", wrong: "Wrong password.", too_many: "Too many tries. Wait 15 minutes.",
+    no_password: "ADMIN_PASSWORD is too short. Use at least 8 characters in your Cloudflare Worker settings, then reload this page.", open: "Anyone with this address can see this page. To make it private, set ADMIN_PASSWORD in your Cloudflare Worker settings.", wrong: "Wrong password.", too_many: "Too many tries. Wait 15 minutes.",
     limit: "Today's free Cloudflare quota is used up. It resets at 00:00 UTC.", server: "Could not load the data. Try Refresh.", login: "Please sign in again." },
   zh: { title: "访客", password: "密码", signin: "登录", refresh: "刷新", export: "导出 CSV", signout: "退出", other: "English",
     today: "今天", week: "本周", month: "本月", all: "全部", map: "访客在哪里", sources: "从哪里来", more: "显示更多",
     list: "访问记录", chart: (n) => `每日访问量（最近 ${n} 天）`, time: "时间", country: "国家/地区", city: "城市", region: "区域", source: "来源", page: "进入页面", views: "浏览页数",
     direct: "直接访问或未知", unknown: "未知", none: "这段时间还没有访问。", clear: "显示全部", visits: (n) => `${n.toLocaleString("zh")} 次访问`, updated: "更新于",
-    no_password: "请先在 Cloudflare 的 Worker 设置里填写 ADMIN_PASSWORD（至少 8 位），再刷新本页。", wrong: "密码不对。", too_many: "尝试次数太多，请 15 分钟后再试。",
+    no_password: "ADMIN_PASSWORD 太短。请在 Cloudflare 的 Worker 设置里改成至少 8 位，再刷新本页。", open: "知道网址的人都能看到这个页面。想设为私密，请在 Cloudflare 的 Worker 设置里填写 ADMIN_PASSWORD。", wrong: "密码不对。", too_many: "尝试次数太多，请 15 分钟后再试。",
     limit: "今天的 Cloudflare 免费额度用完了，UTC 零点恢复。", server: "数据没有加载出来，请点刷新重试。", login: "请重新登录。" },
 };
 const $ = (id) => document.getElementById(id);
@@ -145,6 +145,7 @@ function drawList() {
 }
 function draw() {
   labels(); if (!data) return;
+  $("export").hidden = $("logout").hidden = !!data.open; $("open-note").hidden = !data.open;
   drawTiles(); drawChips(); drawChart(); drawMap(); drawSources(); drawList();
 }
 function labels() {
