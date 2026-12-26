@@ -66,7 +66,7 @@ run("SITES limits who can write", async ({ hit, stats }) => {
 
 run("data needs the password; cookies cannot be forged", async ({ f, login, hit }) => {
   await hit();
-  for (const p of ["/api/settings", "/api/export.csv"]) {
+  for (const p of ["/api/stats", "/api/settings", "/api/export.csv"]) {
     assert.equal((await f(p)).status, 401);
     assert.equal((await f(p, { headers: { cookie: "hv_session=9999999999." + "a".repeat(64) } })).status, 401);
   }
@@ -81,11 +81,10 @@ run("password guessing is slowed, per address", async ({ login }) => {
   assert.equal((await login()).status, 429); assert.equal((await login(PW, "5.5.5.5")).status, 200);
 });
 
-for (const pw of ["", "short", "public"]) run(`password "${pw}": anyone can look, nobody can change or export`, async ({ hit, f, login, db }) => {
-  await hit();
-  const j = await (await f("/api/stats?since=0")).json(); assert.equal(j.totals.total, 1); assert.equal(j.owner, false); assert.ok(!("visitor" in j.list[0]));
-  assert.equal((await login(pw)).status, 503); assert.equal((await f("/api/export.csv")).status, 503);
-  assert.equal((await f("/api/settings", { method: "POST", body: "{}" })).status, 503);
+for (const pw of ["", "short", "public"]) run(`without a real password ("${pw}") nothing opens`, async ({ hit, f, login, db }) => {
+  assert.equal((await hit()).status, 200);
+  for (const p of ["/api/stats", "/api/export.csv", "/api/settings"]) assert.equal((await f(p)).status, 503);
+  assert.equal((await login(pw)).status, 503);
   assert.ok((await db.prepare("SELECT v FROM meta WHERE k = 'salt'").first()).v.length > 60);
 }, { ADMIN_PASSWORD: pw });
 
@@ -135,16 +134,18 @@ run("only the password holder can see or change settings; the website follows at
   const st = await (await f("/style.json")).json(); assert.deepEqual([st.size, st.look, st.color, st.link], [640, "dark", "#7048e8", true]); assert.ok(!("open" in st));
   assert.equal((await (await hit()).json()).size, 640);
 });
-run("closing the dashboard hides it from visitors and unlinks the map", async ({ f, cookie }) => {
-  const c = await cookie(); assert.equal((await f("/api/stats")).status, 200);
-  await save(f, { open: false }, c);
-  assert.equal((await f("/api/stats")).status, 401); assert.equal((await f("/api/stats", { headers: { cookie: c } })).status, 200);
-  assert.equal((await (await f("/style.json")).json()).link, false); assert.equal((await f("/map.svg")).status, 200);
+run("the dashboard is private until the owner opens it; the map links to it either way", async ({ f, cookie, hit }) => {
+  await hit(); const c = await cookie(); assert.equal((await f("/api/stats")).status, 401); assert.equal((await (await f("/style.json")).json()).link, true);
+  await save(f, { open: true }, c);
+  const j = await (await f("/api/stats?since=0")).json(); assert.equal(j.totals.total, 1); assert.equal(j.owner, false); assert.ok(!("visitor" in j.list[0]));
+  assert.equal((await f("/api/export.csv")).status, 401); assert.equal((await f("/api/settings")).status, 401);
+  await save(f, { open: "yes" }, c); assert.equal((await f("/api/stats")).status, 401);
+  await save(f, { link: false }, c); assert.equal((await (await f("/style.json")).json()).link, false);
 });
 run("bad settings fall back to safe values", async ({ f, cookie }) => {
   const c = await cookie();
   for (const b of [null, [], 5, { look: "<script>", color: 'red"', ink: {}, size: "huge", align: 1, count: "x", extra: "y".repeat(500) }])
-    assert.deepEqual((await (await save(f, b, c)).json()).settings, { look: "auto", color: "", ink: "", size: 520, align: "center", count: true, link: true, show: true, open: true });
+    assert.deepEqual((await (await save(f, b, c)).json()).settings, { look: "auto", color: "", ink: "", size: 320, align: "center", count: true, link: true, show: true, open: false });
   assert.equal((await save(f, { size: 99999 }, c).then((r) => r.json())).settings.size, 1200);
   assert.equal((await f("/api/settings", { method: "POST", body: "{", headers: { cookie: c } })).status, 400);
 });
