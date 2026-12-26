@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dropby</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='6' fill='%23257de0'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="gate" hidden>
+  <form id="login" class="card">
+    <h1 data-t="title"></h1>
+    <p id="gate-msg" role="alert"></p>
+    <label for="pw" data-t="password"></label>
+    <input id="pw" type="password" autocomplete="current-password" required>
+    <button class="primary" data-t="signin"></button>
+  </form>
+</main>
+<main id="app" hidden>
+  <header>
+    <h1 data-t="title"></h1>
+    <div class="actions">
+      <span id="status" role="status"></span>
+      <button id="refresh" data-t="refresh"></button>
+      <a id="export" class="btn" data-t="export"></a>
+      <button id="lang"></button>
+      <button id="logout" data-t="signout"></button>
+    </div>
+  </header>
+  <div id="tiles" role="group"></div>
+  <div id="chips" hidden></div>
+  <section class="card"><h2 id="chart-title"></h2><div id="chart"></div></section>
+  <div class="two">
+    <section class="card"><div class="head"><h2 data-t="map"></h2><div class="zoom"><button id="zin" aria-label="+">+</button><button id="zout" aria-label="−">−</button></div></div><div id="map"></div></section>
+    <section class="card"><h2 data-t="sources"></h2><div id="sources"></div></section>
+  </div>
+  <section class="card">
+    <h2 id="list-title"></h2>
+    <div class="scroll"><table><thead><tr id="cols"></tr></thead><tbody id="rows"></tbody></table></div>
+    <p id="empty" hidden></p>
+    <button id="more" hidden data-t="more"></button>
+  </section>
+</main>
+<div id="tip" hidden></div>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
