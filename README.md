@@ -1,11 +1,11 @@
 <div align="center">
 
+<img src="public/logo.svg" width="96" alt="">
+
 # Dropby
 
 **See who drops by your homepage: a live map, daily chart and visit log.**<br>
 Runs on your own free Cloudflare account, so no shared counter site can break it.
-
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/VVeiCao/dropby)
 
 [中文](README.zh.md) · [Set up](#set-up) · [FAQ](#faq) · MIT license
 
@@ -20,24 +20,47 @@ Runs on your own free Cloudflare account, so no shared counter site can break it
 
 ## Set up
 
-**1. Click the button above.** Sign in to [Cloudflare](https://dash.cloudflare.com/sign-up) and GitHub (both free), then choose an `ADMIN_PASSWORD` of at least 8 characters. Everything else can stay as it is.
+About 5 minutes, no coding. You need a website whose HTML you can edit, such as GitHub Pages.
 
-**2. Paste one line into your website**, before `</body>`:
+### 1. Create two free accounts
+
+[GitHub](https://github.com/signup) and [Cloudflare](https://dash.cloudflare.com/sign-up). Skip this if you have them.
+
+### 2. Deploy your own copy
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/VVeiCao/dropby)
+
+Click the button. One page opens. On that page:
+
+1. **Git account:** click **New GitHub connection**, pick **your own account** (not an organization), then click **Install & Authorize**. Cloudflare uses this to save your copy of Dropby on your GitHub.
+2. **ADMIN_PASSWORD:** make up a password of at least 8 characters. You will use it to open your dashboard.
+3. **SITES:** type your website without `https://`, for example `yourname.github.io`.
+4. Leave everything else as it is and click **Deploy**. Wait until it finishes.
+
+Cloudflare then shows your address. It looks like `https://dropby.yourname.workers.dev`. Copy it.
+
+### 3. Add one line to your website
+
+Open your site's HTML file (usually `index.html`), paste this just before `</body>`, and put in your own address:
 
 ```html
-<script defer src="https://YOUR-WORKER.workers.dev/t.js"></script>
+<script defer src="https://dropby.yourname.workers.dev/t.js"></script>
 ```
 
-**3. Open `https://YOUR-WORKER.workers.dev`** and sign in with your password.
+Save and publish your site.
 
-`YOUR-WORKER.workers.dev` is the address Cloudflare shows after step 1.
+### 4. Check that it works
+
+Visit your website, then open your address from step 2 and sign in with your password. Your own visit should be at the top of the list. After that, [stop counting yourself](#dont-count-yourself).
+
+Nothing there? Turn off your ad blocker, check that the address in step 3 is yours, and check that `SITES` matches your website.
 
 ## Put the map on your page
 
 <img src="docs/map.png" width="420" alt="World map with dots and a total visit count">
 
 ```html
-<img src="https://YOUR-WORKER.workers.dev/map.svg" width="400" alt="Visitor map" onerror="this.remove()">
+<img src="https://dropby.yourname.workers.dev/map.svg" width="400" alt="Visitor map" onerror="this.remove()">
 ```
 
 Optional. Everyone can see it, but it only shows totals. For dark pages, add `?theme=dark` to the address.

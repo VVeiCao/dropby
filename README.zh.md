@@ -1,11 +1,11 @@
 <div align="center">
 
+<img src="public/logo.svg" width="96" alt="">
+
 # Dropby
 
 **看看谁来过你的主页：访客地图、每日访问量、逐条记录。**<br>
 运行在你自己的 Cloudflare 免费账号里，公共计数网站崩了也不影响你。
-
-[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/VVeiCao/dropby)
 
 [English](README.md) · [安装](#安装) · [常见问题](#常见问题) · MIT 许可证
 
@@ -20,24 +20,47 @@
 
 ## 安装
 
-**1. 点上面的按钮。** 登录 [Cloudflare](https://dash.cloudflare.com/sign-up) 和 GitHub（都免费），设一个至少 8 位的 `ADMIN_PASSWORD`，其他都不用改。
+大约 5 分钟，不用写代码。你需要有一个能修改 HTML 的网站，比如 GitHub Pages。
 
-**2. 在你的网站里粘贴一行**，放在 `</body>` 前：
+### 1. 注册两个免费账号
+
+[GitHub](https://github.com/signup) 和 [Cloudflare](https://dash.cloudflare.com/sign-up)，已经有的跳过。
+
+### 2. 部署你自己的一份
+
+[![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/VVeiCao/dropby)
+
+点上面的按钮，会打开一个页面。在这个页面里：
+
+1. **Git account**：点 **New GitHub connection**，选**你自己的账号**（不要选组织），再点 **Install & Authorize**。Cloudflare 要用它把你的那份 Dropby 存到你的 GitHub。
+2. **ADMIN_PASSWORD**：自己想一个至少 8 位的密码，以后看访客数据时要用。
+3. **SITES**：填你的网站，不带 `https://`，例如 `yourname.github.io`。
+4. 其他都不用改，点 **Deploy**，等它完成。
+
+完成后 Cloudflare 会给你一个网址，类似 `https://dropby.yourname.workers.dev`，复制下来。
+
+### 3. 在你的网站里加一行
+
+打开网站的 HTML 文件（一般是 `index.html`），把下面这行粘贴到 `</body>` 前面，网址换成你自己的：
 
 ```html
-<script defer src="https://你的地址.workers.dev/t.js"></script>
+<script defer src="https://dropby.yourname.workers.dev/t.js"></script>
 ```
 
-**3. 打开 `https://你的地址.workers.dev`**，输入密码就能看。
+保存并发布网站。
 
-`你的地址.workers.dev` 是第 1 步完成后 Cloudflare 显示的网址。
+### 4. 检查是否成功
+
+先访问一下你的网站，再打开第 2 步得到的网址，输入密码。列表最上面应该就是你自己的这次访问。确认没问题后，可以设置[不统计自己](#不统计自己)。
+
+没有记录？先关掉广告拦截插件，再检查第 3 步的网址是不是你的，以及 `SITES` 和你的网站是否一致。
 
 ## 在主页上放小地图
 
 <img src="docs/map.png" width="420" alt="带圆点和总访问次数的世界地图">
 
 ```html
-<img src="https://你的地址.workers.dev/map.svg" width="400" alt="访客地图" onerror="this.remove()">
+<img src="https://dropby.yourname.workers.dev/map.svg" width="400" alt="访客地图" onerror="this.remove()">
 ```
 
 可选。所有人都能看到，但只显示汇总。深色页面在网址后加 `?theme=dark`。
