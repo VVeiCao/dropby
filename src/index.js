@@ -1,4 +1,5 @@
-import { LAND, MAP_W, MAP_H, project } from "../public/world.js";
+import { MAP_W, MAP_H, project } from "../public/world.js";
+import { DOTS } from "./dots.js";
 
 const SESSION_GAP = 30 * 60;        // seconds without a page view before a new visit starts
 const LOGIN_DAYS = 30;
@@ -18,9 +19,15 @@ const SCHEMA = [
     country TEXT NOT NULL, region TEXT NOT NULL, city TEXT NOT NULL,
     lat REAL, lon REAL, n INTEGER NOT NULL, PRIMARY KEY (country, region, city)) WITHOUT ROWID`,
   `CREATE TABLE IF NOT EXISTS logins (who TEXT NOT NULL, ts INTEGER NOT NULL)`,
+  `CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT NOT NULL)`,
 ];
 let ready;
-const setup = (db) => (ready ??= db.batch(SCHEMA.map((s) => db.prepare(s))).catch((e) => { ready = undefined; throw e; }));
+// Creates the tables on first use and returns this install's random secret, used to make visitor IDs.
+const setup = (db) => (ready ??= db.batch([
+  ...SCHEMA.map((s) => db.prepare(s)),
+  db.prepare("INSERT OR IGNORE INTO meta VALUES ('salt', ?)").bind(crypto.randomUUID() + crypto.randomUUID()),
+  db.prepare("SELECT v FROM meta WHERE k = 'salt'"),
+]).then((r) => r.at(-1).results[0].v).catch((e) => { ready = undefined; throw e; }));
 
 const now = () => Math.floor(Date.now() / 1000);
 const clip = (v, n) => (typeof v === "string" ? v.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, n) : "");
@@ -40,6 +47,9 @@ const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
 
 const hasPassword = (env) => String(env.ADMIN_PASSWORD || "").length >= 8;
+
+// No password at all means the dashboard is open to anyone with the address.
+const isOpen = (env) => !env.ADMIN_PASSWORD;
 
 const allowedSites = (env) => String(env.SITES || "").toLowerCase().split(/[\s,]+/).filter(Boolean)
   .map((s) => s.replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^www\./, ""));
@@ -71,9 +81,9 @@ async function hit(req, env) {
   const lat = num(cf.latitude), lon = num(cf.longitude);
   // The IP address is only used here, to tell visitors apart for one day. It is never stored.
   const ip = req.headers.get("cf-connecting-ip") || "";
-  const visitor = (await hmac(env.ADMIN_PASSWORD || "unset", `v|${new Date().toISOString().slice(0, 10)}|${ip}|${ua}`)).slice(0, 24);
+  const salt = await setup(env.DB);
+  const visitor = (await hmac(salt, `v|${new Date().toISOString().slice(0, 10)}|${ip}|${ua}`)).slice(0, 24);
 
-  await setup(env.DB);
   const cont = await env.DB.prepare(
     `UPDATE visits SET last = ?1, views = views + 1 WHERE id =
      (SELECT id FROM visits WHERE visitor = ?2 AND last > ?3 ORDER BY last DESC LIMIT 1)`
@@ -175,24 +185,26 @@ async function mapSvg(env, q) {
     const { results } = await env.DB.prepare("SELECT country, lat, lon, n FROM places ORDER BY n DESC LIMIT 3000").all();
     memo = { at: now(), rows: results };
   }
-  const dark = q.get("theme") === "dark";
-  const c = dark ? { land: "#3a3f47", dot: "#338ced", text: "#efefef" } : { land: "#d5dae1", dot: "#257de0", text: "#191919" };
+  // The default colors read well on both light and dark pages; ?theme= tunes them for one.
+  const c = { light: { land: "#c3ccd8", text: "#5f6b7a", dot: "#2f7df6" }, dark: { land: "#465062", text: "#a9b4c2", dot: "#5aa9ff" } }[q.get("theme")]
+    || { land: "#8d99aa", text: "#7a8696", dot: "#3b8bff", soft: true };
   const bins = new Map();
   let total = 0; const countries = new Set();
   for (const r of memo.rows) {
     total += r.n; if (r.country) countries.add(r.country);
     if (r.lat == null || r.lon == null) continue;
-    const key = `${Math.round(r.lat)},${Math.round(r.lon)}`;
+    const key = `${Math.round(r.lat / 2) * 2},${Math.round(r.lon / 2) * 2}`; // about 200 km, so nobody can be singled out
     bins.set(key, (bins.get(key) || 0) + r.n);
   }
-  const max = Math.max(1, ...bins.values());
-  const dots = [...bins].map(([k, n]) => {
-    const [x, y] = project(...k.split(",").map(Number));
-    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(5 + 15 * Math.sqrt(n / max)).toFixed(1)}"/>`;
-  }).join("");
+  const top = [...bins].sort((x, y) => y[1] - x[1]), max = Math.max(1, top[0]?.[1] || 1);
+  const spots = top.map(([k, n], i) => {
+    const [x, y] = project(...k.split(",").map(Number)).map((v) => v.toFixed(1)), r = 4.5 + 7 * Math.sqrt(n / max);
+    const ring = i < 12 ? `<circle class="p" r="${r.toFixed(1)}" style="animation-delay:-${((i * 1.7) % 4).toFixed(1)}s"/>` : "";
+    return `<g class="v" transform="translate(${x} ${y})"><circle r="${(r * 3).toFixed(1)}" fill="url(#g)"/>${ring}<circle r="${r.toFixed(1)}" fill="${c.dot}"/><circle r="${(r * 0.42).toFixed(1)}" fill="#fff"/></g>`;
+  }).reverse().join("");
   const f = (n, one, many) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
-  const label = `${f(total, "visit", "visits")} from ${f(countries.size, "country", "countries")}`;
-  return new Response(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MAP_W} ${MAP_H + 60}" role="img" aria-label="${label}"><path d="${LAND}" fill="${c.land}"/><g fill="${c.dot}" fill-opacity=".6" stroke="${c.dot}">${dots}</g><text x="${MAP_W / 2}" y="${MAP_H + 42}" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="34" fill="${c.text}">${label}</text></svg>`, {
+  const label = total ? `${f(total, "visit", "visits")} from ${f(countries.size, "country", "countries")}` : "Be the first to drop by";
+  return new Response(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${MAP_W} ${MAP_H + 66}" role="img" aria-label="${label}"><defs><radialGradient id="g"><stop stop-color="${c.dot}" stop-opacity=".5"/><stop offset="1" stop-color="${c.dot}" stop-opacity="0"/></radialGradient></defs><style>.p{fill:none;stroke:${c.dot};stroke-width:2;transform-box:fill-box;transform-origin:center;animation:p 4s ease-out infinite}@keyframes p{0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(3.4);opacity:0}}@media(prefers-reduced-motion:reduce){.p{animation:none;opacity:0}}</style><path d="${DOTS}" fill="none" stroke="${c.land}" stroke-opacity="${c.soft ? 0.55 : 1}" stroke-width="4.6" stroke-linecap="round"/>${spots}<text x="${MAP_W / 2}" y="${MAP_H + 46}" text-anchor="middle" font-family="system-ui,-apple-system,Segoe UI,Roboto,sans-serif" font-size="30" font-weight="500" letter-spacing=".6" fill="${c.text}">${label}</text></svg>`, {
     headers: { "content-type": "image/svg+xml; charset=utf-8", "cache-control": total ? "public, max-age=300" : "no-store", "access-control-allow-origin": "*", "x-content-type-options": "nosniff" },
   });
 }
@@ -212,9 +224,10 @@ export default {
       if (p === "/api/login" && m === "POST") return await login(req, env, url);
       if (p === "/api/logout" && m === "POST") return json({ ok: true }, 200, { "set-cookie": setCookie("", 0, url) });
       if (p === "/api/stats" || p === "/api/export.csv") {
-        if (!hasPassword(env)) return json({ error: "no_password" }, 503);
-        if (!(await signedIn(req, env))) return json({ error: "login" }, 401);
-        return p === "/api/stats" ? json(await stats(env, url.searchParams)) : await csv(env, url.searchParams);
+        const open = isOpen(env) && p === "/api/stats";
+        if (!open && !hasPassword(env)) return json({ error: "no_password" }, 503);
+        if (!open && !(await signedIn(req, env))) return json({ error: "login" }, 401);
+        return p === "/api/stats" ? json({ ...(await stats(env, url.searchParams)), open }) : await csv(env, url.searchParams);
       }
     } catch (e) {
       console.error(p, e);
