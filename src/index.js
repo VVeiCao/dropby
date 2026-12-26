@@ -45,7 +45,7 @@ function sameText(a, b) { // both are fixed-length digests
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
 
-// Settings and export always need this password. Whether others may look at the dashboard is a setting.
+// The dashboard, settings and export need this password. A setting can open the dashboard (not the rest) to everyone.
 const hasPassword = (env) => String(env.ADMIN_PASSWORD || "").trim().length >= 8;
 
 const allowedSites = (env) => String(env.SITES || "").toLowerCase().split(/[\s,]+/).filter(Boolean)
@@ -57,9 +57,9 @@ const clean = (o) => {
   o = o && typeof o === "object" ? o : {};
   return {
     look: pick(o.look, ["auto", "light", "dark"]), color: HEX.test(o.color) ? o.color : "", ink: HEX.test(o.ink) ? o.ink : "",
-    size: Math.min(1200, Math.max(160, Math.round(Number(o.size)) || 520)), align: pick(o.align, ["center", "left", "right"]),
+    size: Math.min(1200, Math.max(160, Math.round(Number(o.size)) || 320)), align: pick(o.align, ["center", "left", "right"]),
     count: o.count !== false, link: o.link !== false, show: o.show !== false,
-    open: o.open !== false, // anyone with the address may look at the dashboard
+    open: o.open === true, // off: the dashboard asks for the password
   };
 };
 async function getSettings(env) {
@@ -70,10 +70,10 @@ async function getSettings(env) {
 }
 const mapOn = (env) => String(env.PUBLIC_MAP).toLowerCase() !== "off";
 const CORS = { "access-control-allow-origin": "*" };
-// What the website gets. The map only links to the dashboard if visitors may see it.
+// What the website gets.
 async function mapStyle(env) {
   const { open, ...s } = await getSettings(env);
-  return { ...s, link: s.link && open, show: s.show && mapOn(env) };
+  return { ...s, show: s.show && mapOn(env) };
 }
 async function settingsApi(req, env) {
   if (!hasPassword(env)) return json({ error: "no_password" }, 503);
