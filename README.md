@@ -64,12 +64,15 @@ Nothing there? Turn off your ad blocker, check that the address in step 3 is you
 
 It appears at the bottom of your page by itself and takes on your page's own colors, light or dark. Each light is a place someone visited from, and the brighter side of the world is where it is daytime right now. It shows totals and rough locations only.
 
-**To change how it looks, open `https://dropby.yourname.workers.dev/embed`.** Pick the size, colors and position with a live preview, then copy the finished line.
+**To change how it looks, open `https://dropby.yourname.workers.dev/embed`.** Pick the size, colors and position with a live preview. Your website picks up the changes the next time it loads, with no code to edit.
+
+> [!IMPORTANT]
+> If you kept `public` in step 2, open that page and click **Save** once right after setup. The first browser to save becomes the owner, and only the owner can change your map.
 
 <details>
-<summary>All options, if you prefer to type them</summary><br>
+<summary>Prefer to set it in code?</summary><br>
 
-Add these to the line from step 3, e.g. `<script defer data-size="400" data-color="#7048e8" src="..."></script>`:
+Options on the script line win over the settings page, e.g. `<script defer data-size="400" src="..."></script>`:
 
 | Option | Values |
 |---|---|
@@ -79,6 +82,7 @@ Add these to the line from step 3, e.g. `<script defer data-size="400" data-colo
 | `data-theme` | `light`, or `dark` for a dark card |
 | `data-align` | `left`, `center`, `right` |
 | `data-count` | `off` hides the visit count |
+| `data-link` | `off` stops the map from opening your dashboard |
 | `data-map` | `off` hides the map and only counts visits |
 
 To place the map yourself, add `<div id="dropby-map"></div>` where you want it. To use it as a picture, e.g. in a GitHub profile: `![Visitors](https://dropby.yourname.workers.dev/map.svg)`, or `map.svg?theme=dark`.

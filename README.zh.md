@@ -64,12 +64,15 @@
 
 它会自动出现在你网页的最下面，并跟随网页自己的深浅和颜色。每一盏灯是一个有人来访的地方，世界上较亮的那一侧此刻正是白天。只显示总数和大致位置。
 
-**想调整样式，打开 `https://dropby.yourname.workers.dev/embed`。** 边看预览边选大小、颜色和位置，然后复制生成好的那一行。
+**想调整样式，打开 `https://dropby.yourname.workers.dev/embed`。** 边看预览边选大小、颜色和位置。你的网站下次加载时会自动用上新样式，不用改代码。
+
+> [!IMPORTANT]
+> 如果第 2 步保留了 `public`，装好后请马上打开这个页面点一次**保存**。第一个保存的浏览器会成为管理员，只有管理员能改你的地图。
 
 <details>
-<summary>也可以手写，全部选项在这里</summary><br>
+<summary>想在代码里设置？</summary><br>
 
-加在第 3 步那行里，例如 `<script defer data-size="400" data-color="#7048e8" src="..."></script>`：
+写在那行脚本里的选项优先于设置页，例如 `<script defer data-size="400" src="..."></script>`：
 
 | 选项 | 可以填什么 |
 |---|---|
@@ -79,6 +82,7 @@
 | `data-theme` | `light` 浅色，`dark` 深色卡片 |
 | `data-align` | `left`、`center`、`right` |
 | `data-count` | `off` 不显示访问次数 |
+| `data-link` | `off` 点击地图时不打开仪表盘 |
 | `data-map` | `off` 不显示地图，只统计 |
 
 想自己决定位置，就在那里加 `<div id="dropby-map"></div>`。当图片用（例如 GitHub 个人主页）：`![访客](https://dropby.yourname.workers.dev/map.svg)`，深色用 `map.svg?theme=dark`。
