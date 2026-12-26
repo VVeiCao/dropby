@@ -15,9 +15,6 @@
 
 </div>
 
-> [!NOTE]
-> **测试中。** 本地测试已全部通过，一键部署还在真实账号上试用。
-
 ## 安装
 
 大约 5 分钟，不用写代码。你需要有一个能修改 HTML 的网站，比如 GitHub Pages。
@@ -67,12 +64,25 @@
 
 它会自动出现在你网页的最下面，并跟随网页自己的深浅和颜色。每一盏灯是一个有人来访的地方，世界上较亮的那一侧此刻正是白天。只显示总数和大致位置。
 
-| 我想 | 这样做 |
+**想调整样式，打开 `https://dropby.yourname.workers.dev/embed`。** 边看预览边选大小、颜色和位置，然后复制生成好的那一行。
+
+<details>
+<summary>也可以手写，全部选项在这里</summary><br>
+
+加在第 3 步那行里，例如 `<script defer data-size="400" data-color="#7048e8" src="..."></script>`：
+
+| 选项 | 可以填什么 |
 |---|---|
-| 关掉它 | 在第 3 步那行里加 `data-map="off"`：`<script defer data-map="off" src="...">` |
-| 自己指定外观 | 在那行里加 `data-theme="light"`（浅色）或 `data-theme="dark"`（深色卡片） |
-| 换个位置 | 在想放的地方加 `<div id="dropby-map"></div>`，地图会填满这个框 |
-| 当图片用，例如放在 GitHub 个人主页 | `![访客](https://dropby.yourname.workers.dev/map.svg)`，网址后加 `?theme=dark` 是深色卡片 |
+| `data-size` | 宽度，例如 `400`（像素）或 `60%` |
+| `data-color` | 灯光颜色，任何 CSS 颜色 |
+| `data-ink` | 地图和文字颜色，默认跟随你的网页 |
+| `data-theme` | `light` 浅色，`dark` 深色卡片 |
+| `data-align` | `left`、`center`、`right` |
+| `data-count` | `off` 不显示访问次数 |
+| `data-map` | `off` 不显示地图，只统计 |
+
+想自己决定位置，就在那里加 `<div id="dropby-map"></div>`。当图片用（例如 GitHub 个人主页）：`![访客](https://dropby.yourname.workers.dev/map.svg)`，深色用 `map.svg?theme=dark`。
+</details>
 
 ## 不统计自己
 

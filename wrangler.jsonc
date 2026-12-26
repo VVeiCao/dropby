@@ -10,5 +10,6 @@
     "SITES": "",
     "PUBLIC_MAP": "on"
   },
-  "observability": { "enabled": true }
+  // Only errors are logged. Request logs would keep visitors' IP addresses.
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
 }

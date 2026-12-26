@@ -15,9 +15,6 @@ Runs on your own free Cloudflare account, so no shared counter site can break it
 
 </div>
 
-> [!NOTE]
-> **Testing.** All local tests pass. The one-click deploy is still being tried out on a live account.
-
 ## Set up
 
 About 5 minutes, no coding. You need a website whose HTML you can edit, such as GitHub Pages.
@@ -67,12 +64,25 @@ Nothing there? Turn off your ad blocker, check that the address in step 3 is you
 
 It appears at the bottom of your page by itself and takes on your page's own colors, light or dark. Each light is a place someone visited from, and the brighter side of the world is where it is daytime right now. It shows totals and rough locations only.
 
-| I want to | Do this |
+**To change how it looks, open `https://dropby.yourname.workers.dev/embed`.** Pick the size, colors and position with a live preview, then copy the finished line.
+
+<details>
+<summary>All options, if you prefer to type them</summary><br>
+
+Add these to the line from step 3, e.g. `<script defer data-size="400" data-color="#7048e8" src="..."></script>`:
+
+| Option | Values |
 |---|---|
-| Turn it off | Add `data-map="off"` to the line from step 3: `<script defer data-map="off" src="...">` |
-| Choose the look yourself | Add `data-theme="light"` or `data-theme="dark"` (a dark card) to that line |
-| Put it somewhere else | Add `<div id="dropby-map"></div>` where you want it. It fills that box. |
-| Use it as a picture, e.g. in a GitHub profile | `![Visitors](https://dropby.yourname.workers.dev/map.svg)`. Add `?theme=dark` for the dark card. |
+| `data-size` | Width, e.g. `400` (pixels) or `60%` |
+| `data-color` | Color of the lights, any CSS color |
+| `data-ink` | Color of the map and text. By default it matches your page. |
+| `data-theme` | `light`, or `dark` for a dark card |
+| `data-align` | `left`, `center`, `right` |
+| `data-count` | `off` hides the visit count |
+| `data-map` | `off` hides the map and only counts visits |
+
+To place the map yourself, add `<div id="dropby-map"></div>` where you want it. To use it as a picture, e.g. in a GitHub profile: `![Visitors](https://dropby.yourname.workers.dev/map.svg)`, or `map.svg?theme=dark`.
+</details>
 
 ## Don't count yourself
 
