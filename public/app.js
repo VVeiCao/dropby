@@ -1,12 +1,12 @@
 import { daylight, DOTS, MAP_W, MAP_H, project } from "/world.js";
 const T = {
-  en: { title: "Visitors", password: "Password", signin: "Sign in", refresh: "Refresh", export: "Export CSV", signout: "Sign out", dark: "Dark", light: "Light", other: "中文",
+  en: { title: "Visitors", password: "Password", signin: "Sign in", refresh: "Refresh", embed: "Map for my site", export: "Export CSV", signout: "Sign out", dark: "Dark", light: "Light", other: "中文",
     today: "Today", week: "This week", month: "This month", all: "All time", map: "Where visitors are", sources: "Where they came from", more: "Show more",
     list: "Visits", chart: (n) => `Visits per day, last ${n} days`, time: "Time", country: "Country", city: "City", region: "Region", source: "Source", page: "First page", views: "Pages",
     direct: "Direct or unknown", unknown: "Unknown", none: "No visits in this period yet.", clear: "Show all", visits: (n) => `${n.toLocaleString("en")} visit${n === 1 ? "" : "s"}`, updated: "Updated",
     no_password: "ADMIN_PASSWORD is too short. Use at least 8 characters in your Cloudflare Worker settings, then reload this page.", open: "Anyone with this address can see this page. To make it private, change ADMIN_PASSWORD from \"public\" to a password in your Cloudflare Worker settings.", wrong: "Wrong password.", too_many: "Too many tries. Wait 15 minutes.",
     limit: "Today's free Cloudflare quota is used up. It resets at 00:00 UTC.", server: "Could not load the data. Try Refresh.", login: "Please sign in again." },
-  zh: { title: "访客", password: "密码", signin: "登录", refresh: "刷新", export: "导出 CSV", signout: "退出", dark: "深色", light: "浅色", other: "English",
+  zh: { title: "访客", password: "密码", signin: "登录", refresh: "刷新", embed: "放到主页", export: "导出 CSV", signout: "退出", dark: "深色", light: "浅色", other: "English",
     today: "今天", week: "本周", month: "本月", all: "全部", map: "访客在哪里", sources: "从哪里来", more: "显示更多",
     list: "访问记录", chart: (n) => `每日访问量（最近 ${n} 天）`, time: "时间", country: "国家/地区", city: "城市", region: "区域", source: "来源", page: "进入页面", views: "浏览页数",
     direct: "直接访问或未知", unknown: "未知", none: "这段时间还没有访问。", clear: "显示全部", visits: (n) => `${n.toLocaleString("zh")} 次访问`, updated: "更新于",

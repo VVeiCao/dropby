@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Dropby</title>
+<link rel="icon" type="image/svg+xml" href="/logo.svg">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main id="embed">
+  <header><a class="brand" href="/"><img src="/logo.svg" width="34" height="34" alt=""><h1 data-t="title"></h1></a><button id="lang" class="soft"></button></header>
+  <div class="two">
+    <section class="card" id="stage"><div id="page"><img id="map" alt=""></div></section>
+    <section class="card controls">
+      <fieldset><legend data-t="look"></legend><div class="seg" id="look"></div></fieldset>
+      <label><span data-t="color"></span><span class="row"><span id="swatches"></span><input type="color" id="color"></span></label>
+      <label id="ink-row"><span data-t="ink"></span><span class="row"><input type="color" id="ink"><button type="button" id="ink-auto" class="soft" data-t="auto"></button></span></label>
+      <label><span><span data-t="size"></span> <output id="size-out"></output></span><input type="range" id="size" min="200" max="1000" step="20"></label>
+      <fieldset><legend data-t="align"></legend><div class="seg" id="align"></div></fieldset>
+      <label class="check"><input type="checkbox" id="count" checked><span data-t="count"></span></label>
+    </section>
+  </div>
+  <section class="card">
+    <h2 data-t="paste"></h2>
+    <pre id="code"></pre>
+    <button id="copy" class="primary" data-t="copy"></button>
+    <p class="hint" data-t="hint"></p>
+  </section>
+</main>
+<script type="module" src="/embed.js"></script>
+</body>
+</html>
