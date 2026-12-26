@@ -13,7 +13,7 @@
   "cloudflare": {
     "bindings": {
       "ADMIN_PASSWORD": {
-        "description": "Optional. **Leave empty: anyone with the address can see your visit log** (time, city, source). Set one (at least 8 characters) to keep it private."
+        "description": "Who can see your visit log. **Keep `public`**: anyone with the address can see every visit (time, city, source). **Or type a password** (at least 8 characters) to keep it private."
       },
       "SITES": {
         "description": "Your website, e.g. `yourname.github.io`. Separate several with commas. Leave empty to accept any site."

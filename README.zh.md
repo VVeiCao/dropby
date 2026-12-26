@@ -38,8 +38,8 @@
 
 1. **Git account**：选你的账号。
 2. **ADMIN_PASSWORD**：决定谁能看你的访客记录。
-   - **留空**：不用密码。知道网址的人都能看到每条访问的时间、城市和来源。
-   - **填密码**（至少 8 位）：只有你能看。
+   - **填 `public`**：不用密码。知道网址的人都能看到每条访问的时间、城市和来源。
+   - **填你自己的密码**（至少 8 位）：只有你能看。
 3. **SITES**：填你的网站，不带 `https://`，例如 `yourname.github.io`。
 4. 其他都不用改，点 **Deploy**，等它完成。
 
@@ -109,7 +109,7 @@
 
 | 设置 | 在哪里改 | 作用 |
 |---|---|---|
-| `ADMIN_PASSWORD` | Cloudflare → 你的 Worker → Settings → Variables and Secrets | 查看密码。留空则知道网址的人都能看，修改后所有人要重新登录 |
+| `ADMIN_PASSWORD` | Cloudflare → 你的 Worker → Settings → Variables and Secrets | 查看密码。填 `public` 则知道网址的人都能看，修改后所有人要重新登录 |
 | `SITES` | 你那份 repo 里的 `wrangler.jsonc` | 只接受这些网站的访问，例如 `yourname.github.io`，多个用逗号隔开，留空则不限制 |
 | `PUBLIC_MAP` | 你那份 repo 里的 `wrangler.jsonc` | 填 `off` 关闭公开小地图 |
 </details>

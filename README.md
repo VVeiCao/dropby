@@ -38,8 +38,8 @@ Now fill in the form:
 
 1. **Git account:** choose your account.
 2. **ADMIN_PASSWORD:** decide who can see your visitors.
-   - **Leave it empty:** no password. Anyone with the address can see every visit: time, city and source.
-   - **Set a password** (at least 8 characters): only you can see them.
+   - **`public`:** no password. Anyone with the address can see every visit: time, city and source.
+   - **Your own password** (at least 8 characters): only you can see them.
 3. **SITES:** type your website without `https://`, for example `yourname.github.io`.
 4. Leave everything else as it is and click **Deploy**. Wait until it finishes.
 
@@ -109,7 +109,7 @@ Private windows forget the opt-out, and Safari may forget it after about a week 
 
 | Setting | Where | What it does |
 |---|---|---|
-| `ADMIN_PASSWORD` | Cloudflare → your Worker → Settings → Variables and Secrets | Dashboard password. Empty means anyone with the address can look. Changing it signs everyone out. |
+| `ADMIN_PASSWORD` | Cloudflare → your Worker → Settings → Variables and Secrets | Dashboard password. `public` means anyone with the address can look. Changing it signs everyone out. |
 | `SITES` | `wrangler.jsonc` in your copy of this repo | Only accept visits from these sites, e.g. `yourname.github.io`. Separate with commas. Empty accepts any site. |
 | `PUBLIC_MAP` | `wrangler.jsonc` in your copy of this repo | `off` hides the public map. |
 </details>
