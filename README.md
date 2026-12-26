@@ -34,9 +34,7 @@ Click the button.
 Now fill in the form:
 
 1. **Git account:** choose your account.
-2. **ADMIN_PASSWORD:** decide who can see your visitors.
-   - **`public`:** no password. Anyone with the address can see every visit: time, city and source.
-   - **Your own password** (at least 8 characters): only you can see them.
+2. **ADMIN_PASSWORD:** make up a password of at least 8 characters. You need it to change settings.
 3. **SITES:** type your website without `https://`, for example `yourname.github.io`.
 4. Leave everything else as it is and click **Deploy**. Wait until it finishes.
 
@@ -54,7 +52,7 @@ Save and publish your site.
 
 ### 4. Check that it works
 
-Visit your website, then open your address from step 2. If you set a password, sign in. Your own visit should be at the top of the list, and the map should be at the bottom of your website. After that, [stop counting yourself](#dont-count-yourself).
+Visit your website, then open your address from step 2. Your own visit should be at the top of the list, and the map should be at the bottom of your website. After that, [stop counting yourself](#dont-count-yourself).
 
 Nothing there? Turn off your ad blocker, check that the address in step 3 is yours, and check that `SITES` matches your website.
 
@@ -64,15 +62,12 @@ Nothing there? Turn off your ad blocker, check that the address in step 3 is you
 
 It appears at the bottom of your page by itself and takes on your page's own colors, light or dark. Each light is a place someone visited from, and the brighter side of the world is where it is daytime right now. It shows totals and rough locations only.
 
-**To change how it looks, open `https://dropby.yourname.workers.dev/embed`.** Pick the size, colors and position with a live preview. Your website picks up the changes the next time it loads, with no code to edit.
-
-> [!IMPORTANT]
-> If you kept `public` in step 2, open that page and click **Save** once right after setup. The first browser to save becomes the owner, and only the owner can change your map.
+**To change how it looks:** open your dashboard, click **Settings** and enter your password. Pick the size, colors and position with a live preview. Your website shows the change the next time it loads, with no code to edit.
 
 <details>
 <summary>Prefer to set it in code?</summary><br>
 
-Options on the script line win over the settings page, e.g. `<script defer data-size="400" src="..."></script>`:
+Options on the script line win over the ones in Settings, e.g. `<script defer data-size="400" src="..."></script>`:
 
 | Option | Values |
 |---|---|
@@ -93,6 +88,12 @@ To place the map yourself, add `<div id="dropby-map"></div>` where you want it. 
 Open `your-website/?notrack=1` once in each browser you use. To undo, open `your-website/?notrack=0`.
 
 ## FAQ
+
+<details>
+<summary><b>Who can see my dashboard?</b></summary><br>
+
+Anyone with the address, including the time, city and source of each visit. To keep it to yourself, open **Settings** and turn off "Anyone with the address can see this dashboard". Changing settings and exporting always need your password.
+</details>
 
 <details>
 <summary><b>Is it really free?</b></summary><br>
@@ -123,7 +124,7 @@ Private windows forget the opt-out, and Safari may forget it after about a week 
 
 | Setting | Where | What it does |
 |---|---|---|
-| `ADMIN_PASSWORD` | Cloudflare → your Worker → Settings → Variables and Secrets | Dashboard password. `public` means anyone with the address can look. Changing it signs everyone out. |
+| `ADMIN_PASSWORD` | Cloudflare → your Worker → Settings → Variables and Secrets | Password for Settings and CSV export. Changing it signs you out everywhere. |
 | `SITES` | `wrangler.jsonc` in your copy of this repo | Only accept visits from these sites, e.g. `yourname.github.io`. Separate with commas. Empty accepts any site. |
 | `PUBLIC_MAP` | `wrangler.jsonc` in your copy of this repo | `off` hides the public map. |
 </details>
