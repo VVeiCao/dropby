@@ -191,7 +191,8 @@ async function mapSvg(env, q) {
   const c = ink
     ? { land: ink, landO: onDark ? 0.24 : 0.2, day: ink, dayO: onDark ? 0.36 : 0.34, text: ink, sub: ink, subO: 0.62 }
     : { land: "#2f6069", landO: 1, day: "#6fa3a8", dayO: 1, text: "#f4e9dc", sub: "#8fb0b3", subO: 1 };
-  c.glow = onDark ? "#ff9a55" : "#f07f3c"; c.core = onDark ? "#ffd3a3" : "#e8692a";
+  const accent = /^[0-9a-f]{6}$/i.test(q.get("accent") || "") ? "#" + q.get("accent") : "";
+  c.glow = accent || (onDark ? "#ff9a55" : "#f07f3c"); c.core = accent || (onDark ? "#ffd3a3" : "#e8692a");
   const bins = new Map();
   let total = 0; const countries = new Set();
   for (const r of memo.rows) {
@@ -207,9 +208,9 @@ async function mapSvg(env, q) {
   }).reverse().join("");
   const num = (n) => n.toLocaleString("en-US");
   const label = total ? `${num(total)} ${total === 1 ? "visit" : "visits"} from ${num(countries.size)} ${countries.size === 1 ? "country" : "countries"}` : "Be the first to drop by";
-  const pad = ink ? 12 : 44, w = MAP_W + pad * 2, base = MAP_H + pad + (ink ? 50 : 62), h = base + (ink ? 16 : 38);
+  const pad = ink ? 12 : 44, w = MAP_W + pad * 2, count = q.get("count") !== "off", base = MAP_H + pad + (ink ? 50 : 62), h = count ? base + (ink ? 16 : 38) : MAP_H + pad * 2;
   const visits = total === 1 ? "visit" : "visits", places = `${num(countries.size)} ${countries.size === 1 ? "country" : "countries"}`, soft = `fill="${c.sub}" fill-opacity="${c.subO}"`;
-  const caption = !total ? `<text x="${w / 2}" y="${base}" text-anchor="middle" font-size="27" ${soft}>${label}</text>`
+  const caption = !count ? "" : !total ? `<text x="${w / 2}" y="${base}" text-anchor="middle" font-size="27" ${soft}>${label}</text>`
     : ink ? `<text x="${w / 2}" y="${base}" text-anchor="middle" font-size="26" ${soft}><tspan font-weight="600" fill="${c.text}" fill-opacity=".9">${num(total)}</tspan> ${visits} from ${places}</text>`
     : `<text x="${pad + 6}" y="${base}" font-size="36" font-weight="600" fill="${c.text}">${num(total)}<tspan dx="12" font-size="25" font-weight="400" fill="${c.sub}">${visits}</tspan></text><text x="${w - pad - 6}" y="${base}" text-anchor="end" font-size="25" ${soft}>${places}</text>`;
   const back = !ink ? `<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0f3a43"/><stop offset="1" stop-color="#071d24"/></linearGradient>` : "";
