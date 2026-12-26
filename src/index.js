@@ -184,13 +184,14 @@ async function mapSvg(env, q) {
     const { results } = await env.DB.prepare("SELECT country, lat, lon, n FROM places ORDER BY n DESC LIMIT 3000").all();
     memo = { at: now(), rows: results };
   }
-  // "night" is a dark card for any page. "light" and "dark" have no background, for pages of that color.
-  const themes = {
-    night: { land: "#2f6069", day: "#6fa3a8", text: "#f4e9dc", sub: "#8fb0b3", glow: "#ff9a55", core: "#ffd3a3" },
-    dark: { land: "#3c4a4e", day: "#7f9296", text: "#f0ebe4", sub: "#93a3a6", glow: "#ff9a55", core: "#ffd3a3" },
-    light: { land: "#c9d3d3", day: "#8fa6a8", text: "#10262e", sub: "#5c7075", glow: "#f07f3c", core: "#e8692a" },
-  };
-  const name = Object.hasOwn(themes, q.get("theme") || "") ? q.get("theme") : "night", c = themes[name];
+  // Light by default, on a transparent background. ?theme=dark is a dark card. ?ink=rrggbb (a page's text color) takes on that page's tone.
+  const given = q.get("ink") || "";
+  const ink = /^[0-9a-f]{6}$/i.test(given) ? "#" + given : q.get("theme") === "dark" ? "" : "#10262e";
+  const onDark = !ink || [1, 3, 5].reduce((sum, i, k) => sum + parseInt(ink.slice(i, i + 2), 16) * [0.3, 0.59, 0.11][k], 0) > 140;
+  const c = ink
+    ? { land: ink, landO: onDark ? 0.24 : 0.2, day: ink, dayO: onDark ? 0.36 : 0.34, text: ink, sub: ink, subO: 0.62 }
+    : { land: "#2f6069", landO: 1, day: "#6fa3a8", dayO: 1, text: "#f4e9dc", sub: "#8fb0b3", subO: 1 };
+  c.glow = onDark ? "#ff9a55" : "#f07f3c"; c.core = onDark ? "#ffd3a3" : "#e8692a";
   const bins = new Map();
   let total = 0; const countries = new Set();
   for (const r of memo.rows) {
@@ -206,12 +207,13 @@ async function mapSvg(env, q) {
   }).reverse().join("");
   const num = (n) => n.toLocaleString("en-US");
   const label = total ? `${num(total)} ${total === 1 ? "visit" : "visits"} from ${num(countries.size)} ${countries.size === 1 ? "country" : "countries"}` : "Be the first to drop by";
-  const pad = 44, w = MAP_W + pad * 2, base = MAP_H + pad + 62, h = base + 38;
-  const caption = total
-    ? `<text x="${pad + 6}" y="${base}" font-size="36" font-weight="600" fill="${c.text}">${num(total)}<tspan dx="12" font-size="25" font-weight="400" fill="${c.sub}">${total === 1 ? "visit" : "visits"}</tspan></text><text x="${w - pad - 6}" y="${base}" text-anchor="end" font-size="25" fill="${c.sub}">${num(countries.size)} ${countries.size === 1 ? "country" : "countries"}</text>`
-    : `<text x="${w / 2}" y="${base}" text-anchor="middle" font-size="27" fill="${c.sub}">${label}</text>`;
-  const back = name === "night" ? `<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0f3a43"/><stop offset="1" stop-color="#071d24"/></linearGradient>` : "";
-  return new Response(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}"><defs>${back}<radialGradient id="g"><stop stop-color="${c.glow}" stop-opacity=".85"/><stop offset=".35" stop-color="${c.glow}" stop-opacity=".28"/><stop offset="1" stop-color="${c.glow}" stop-opacity="0"/></radialGradient><filter id="s" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="26"/></filter><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${MAP_W}" height="${MAP_H}"><path d="${daylight(Date.now())}" fill="#fff" filter="url(#s)"/></mask><path id="d" d="${DOTS}" fill="none" stroke-width="3.5" stroke-linecap="round"/></defs><style>text{font-family:Geist,Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.2px}.g{animation:g 5s ease-in-out infinite}@keyframes g{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.g{animation:none}}</style>${back && `<rect width="${w}" height="${h}" rx="36" fill="url(#b)"/>`}<g transform="translate(${pad} ${pad})"><use href="#d" stroke="${c.land}"/><g mask="url(#m)"><use href="#d" stroke="${c.day}"/></g>${spots}</g>${caption}</svg>`, {
+  const pad = ink ? 12 : 44, w = MAP_W + pad * 2, base = MAP_H + pad + (ink ? 50 : 62), h = base + (ink ? 16 : 38);
+  const visits = total === 1 ? "visit" : "visits", places = `${num(countries.size)} ${countries.size === 1 ? "country" : "countries"}`, soft = `fill="${c.sub}" fill-opacity="${c.subO}"`;
+  const caption = !total ? `<text x="${w / 2}" y="${base}" text-anchor="middle" font-size="27" ${soft}>${label}</text>`
+    : ink ? `<text x="${w / 2}" y="${base}" text-anchor="middle" font-size="26" ${soft}><tspan font-weight="600" fill="${c.text}" fill-opacity=".9">${num(total)}</tspan> ${visits} from ${places}</text>`
+    : `<text x="${pad + 6}" y="${base}" font-size="36" font-weight="600" fill="${c.text}">${num(total)}<tspan dx="12" font-size="25" font-weight="400" fill="${c.sub}">${visits}</tspan></text><text x="${w - pad - 6}" y="${base}" text-anchor="end" font-size="25" ${soft}>${places}</text>`;
+  const back = !ink ? `<linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#0f3a43"/><stop offset="1" stop-color="#071d24"/></linearGradient>` : "";
+  return new Response(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}"><defs>${back}<radialGradient id="g"><stop stop-color="${c.glow}" stop-opacity=".85"/><stop offset=".35" stop-color="${c.glow}" stop-opacity=".28"/><stop offset="1" stop-color="${c.glow}" stop-opacity="0"/></radialGradient><filter id="s" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="26"/></filter><mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="${MAP_W}" height="${MAP_H}"><path d="${daylight(Date.now())}" fill="#fff" filter="url(#s)"/></mask><path id="d" d="${DOTS}" fill="none" stroke-width="3.5" stroke-linecap="round"/></defs><style>text{font-family:Geist,Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;letter-spacing:-.2px}.g{animation:g 5s ease-in-out infinite}@keyframes g{50%{opacity:.45}}@media(prefers-reduced-motion:reduce){.g{animation:none}}</style>${back && `<rect width="${w}" height="${h}" rx="36" fill="url(#b)"/>`}<g transform="translate(${pad} ${pad})"><use href="#d" stroke="${c.land}" stroke-opacity="${c.landO}"/><g mask="url(#m)"><use href="#d" stroke="${c.day}" stroke-opacity="${c.dayO}"/></g>${spots}</g>${caption}</svg>`, {
     headers: { "content-type": "image/svg+xml; charset=utf-8", "cache-control": total ? "public, max-age=300" : "no-store", "access-control-allow-origin": "*", "x-content-type-options": "nosniff" },
   });
 }
