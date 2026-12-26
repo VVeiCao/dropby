@@ -1,12 +1,12 @@
 import { daylight, DOTS, MAP_W, MAP_H, project } from "/world.js";
 const T = {
-  en: { title: "Visitors", password: "Password", signin: "Sign in", refresh: "Refresh", export: "Export CSV", signout: "Sign out", other: "中文",
+  en: { title: "Visitors", password: "Password", signin: "Sign in", refresh: "Refresh", export: "Export CSV", signout: "Sign out", dark: "Dark", light: "Light", other: "中文",
     today: "Today", week: "This week", month: "This month", all: "All time", map: "Where visitors are", sources: "Where they came from", more: "Show more",
     list: "Visits", chart: (n) => `Visits per day, last ${n} days`, time: "Time", country: "Country", city: "City", region: "Region", source: "Source", page: "First page", views: "Pages",
     direct: "Direct or unknown", unknown: "Unknown", none: "No visits in this period yet.", clear: "Show all", visits: (n) => `${n.toLocaleString("en")} visit${n === 1 ? "" : "s"}`, updated: "Updated",
     no_password: "ADMIN_PASSWORD is too short. Use at least 8 characters in your Cloudflare Worker settings, then reload this page.", open: "Anyone with this address can see this page. To make it private, set ADMIN_PASSWORD in your Cloudflare Worker settings.", wrong: "Wrong password.", too_many: "Too many tries. Wait 15 minutes.",
     limit: "Today's free Cloudflare quota is used up. It resets at 00:00 UTC.", server: "Could not load the data. Try Refresh.", login: "Please sign in again." },
-  zh: { title: "访客", password: "密码", signin: "登录", refresh: "刷新", export: "导出 CSV", signout: "退出", other: "English",
+  zh: { title: "访客", password: "密码", signin: "登录", refresh: "刷新", export: "导出 CSV", signout: "退出", dark: "深色", light: "浅色", other: "English",
     today: "今天", week: "本周", month: "本月", all: "全部", map: "访客在哪里", sources: "从哪里来", more: "显示更多",
     list: "访问记录", chart: (n) => `每日访问量（最近 ${n} 天）`, time: "时间", country: "国家/地区", city: "城市", region: "区域", source: "来源", page: "进入页面", views: "浏览页数",
     direct: "直接访问或未知", unknown: "未知", none: "这段时间还没有访问。", clear: "显示全部", visits: (n) => `${n.toLocaleString("zh")} 次访问`, updated: "更新于",
@@ -18,6 +18,9 @@ const store = { get: (k) => { try { return localStorage.getItem(k); } catch { re
 let lang = store.get("hv-lang") || (navigator.language.startsWith("zh") ? "zh" : "en");
 let range = "today", source = null, place = null, data = null, rows = [], more = false, view = [0, 0, MAP_W, MAP_H], seq = 0, gate = "";
 const t = (k) => T[lang][k];
+let dark = store.get("hv-theme") === "dark"; // light unless you chose dark
+const paintTheme = () => { document.documentElement.dataset.theme = dark ? "dark" : "light"; };
+paintTheme();
 const RANGES = ["today", "week", "month", "all"];
 
 const el = (tag, attrs = {}, ...kids) => {
@@ -102,7 +105,7 @@ let drag = null;
 function drawMap() {
   const z = view[2] / MAP_W, max = Math.max(1, ...data.places.map((p) => p.n));
   const m = svg("svg", { viewBox: view.join(" "), class: "drag", role: "group", "aria-label": t("map") }, svg("defs", {},
-      svg("radialGradient", { id: "glow" }, svg("stop", { "stop-color": "#ff9a55", "stop-opacity": .85 }), svg("stop", { offset: .35, "stop-color": "#ff9a55", "stop-opacity": .28 }), svg("stop", { offset: 1, "stop-color": "#ff9a55", "stop-opacity": 0 })),
+      svg("radialGradient", { id: "glow" }, svg("stop", { class: "glow", "stop-opacity": .85 }), svg("stop", { offset: .35, class: "glow", "stop-opacity": .28 }), svg("stop", { offset: 1, class: "glow", "stop-opacity": 0 })),
       svg("filter", { id: "soft", x: "-10%", y: "-10%", width: "120%", height: "120%" }, svg("feGaussianBlur", { stdDeviation: 26 })),
       svg("mask", { id: "sun", maskUnits: "userSpaceOnUse", x: 0, y: 0, width: MAP_W, height: MAP_H }, svg("path", { d: daylight(Date.now()), fill: "#fff", filter: "url(#soft)" }))),
     svg("path", { class: "land", d: DOTS }), svg("g", { mask: "url(#sun)" }, svg("path", { class: "land day", d: DOTS })));
@@ -157,7 +160,7 @@ function draw() {
 function labels() {
   document.documentElement.lang = lang === "zh" ? "zh-CN" : "en"; document.title = "Dropby";
   for (const e of document.querySelectorAll("[data-t]")) e.textContent = t(e.dataset.t);
-  $("lang").textContent = t("other"); $("gate-msg").textContent = gate ? t(gate) : "";
+  $("lang").textContent = t("other"); $("theme").textContent = t(dark ? "light" : "dark"); $("gate-msg").textContent = gate ? t(gate) : "";
 }
 function showGate(why) { gate = why; data = null; rows = []; $("app").hidden = true; $("gate").hidden = false; labels(); $("pw").focus(); }
 
@@ -194,6 +197,7 @@ $("login").addEventListener("submit", async (e) => {
 $("logout").onclick = async () => { await fetch("/api/logout", { method: "POST" }).catch(() => {}); seq++; showGate(""); };
 $("refresh").onclick = load;
 $("lang").onclick = () => { lang = lang === "zh" ? "en" : "zh"; store.set("hv-lang", lang); draw(); };
+$("theme").onclick = () => { dark = !dark; store.set("hv-theme", dark ? "dark" : "light"); paintTheme(); labels(); };
 $("zin").onclick = () => zoom(0.5); $("zout").onclick = () => zoom(2);
 $("more").onclick = async () => {
   const mine = seq; $("more").disabled = true;
