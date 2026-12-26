@@ -9,7 +9,7 @@
 
 [English](README.md) · [安装](#安装) · [常见问题](#常见问题) · MIT 许可证
 
-<img src="docs/dashboard.png" width="820" alt="仪表盘：访问次数、每日访问量、世界地图、来源和访问记录">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.png"><img src="docs/dashboard.png" width="820" alt="仪表盘：访问次数、每日访问量、世界地图、来源和访问记录"></picture>
 
 <sub>图中为演示数据，界面支持中文</sub>
 
@@ -30,10 +30,16 @@
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/VVeiCao/dropby)
 
-点上面的按钮，会打开一个页面。在这个页面里：
+点上面的按钮。
 
-1. **Git account**：点 **New GitHub connection**，选**你自己的账号**（不要选组织），再点 **Install & Authorize**。Cloudflare 要用它把你的那份 Dropby 存到你的 GitHub。
-2. **ADMIN_PASSWORD**：自己想一个至少 8 位的密码，以后看访客数据时要用。
+**第一次用要先连接 GitHub：** 点 **New GitHub connection**，选**你自己的账号**（不要选组织），再点 **Install & Authorize**。Cloudflare 要用它把你的那份 Dropby 存到你的 GitHub。之后会跳到 “Select a repository” 页面，不用管它，**回到这里再点一次上面的部署按钮**。
+
+然后填表：
+
+1. **Git account**：选你的账号。
+2. **ADMIN_PASSWORD**：决定谁能看你的访客记录。
+   - **留空**：不用密码。知道网址的人都能看到每条访问的时间、城市和来源。
+   - **填密码**（至少 8 位）：只有你能看。
 3. **SITES**：填你的网站，不带 `https://`，例如 `yourname.github.io`。
 4. 其他都不用改，点 **Deploy**，等它完成。
 
@@ -51,19 +57,22 @@
 
 ### 4. 检查是否成功
 
-先访问一下你的网站，再打开第 2 步得到的网址，输入密码。列表最上面应该就是你自己的这次访问。确认没问题后，可以设置[不统计自己](#不统计自己)。
+先访问一下你的网站，再打开第 2 步得到的网址，设了密码的话先登录。列表最上面应该就是你自己的这次访问，你的网站最下面也会出现访客地图。确认没问题后，可以设置[不统计自己](#不统计自己)。
 
 没有记录？先关掉广告拦截插件，再检查第 3 步的网址是不是你的，以及 `SITES` 和你的网站是否一致。
 
-## 在主页上放小地图
+## 主页上的访客地图
 
-<img src="docs/map.png" width="420" alt="带圆点和总访问次数的世界地图">
+<div align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/map-dark.svg"><img src="docs/map.svg" width="560" alt="世界地图，每个访客位置亮着一盏暖灯"></picture></div>
 
-```html
-<img src="https://dropby.yourname.workers.dev/map.svg" width="400" alt="访客地图" onerror="this.remove()">
-```
+它会自动出现在你网页的最下面，并跟随网页自己的深浅和颜色。每一盏灯是一个有人来访的地方，世界上较亮的那一侧此刻正是白天。只显示总数和大致位置。
 
-可选。所有人都能看到，但只显示汇总。深色页面在网址后加 `?theme=dark`。
+| 我想 | 这样做 |
+|---|---|
+| 关掉它 | 在第 3 步那行里加 `data-map="off"`：`<script defer data-map="off" src="...">` |
+| 自己指定外观 | 在那行里加 `data-theme="light"`（浅色）或 `data-theme="dark"`（深色卡片） |
+| 换个位置 | 在想放的地方加 `<div id="dropby-map"></div>`，地图会填满这个框 |
+| 当图片用，例如放在 GitHub 个人主页 | `![访客](https://dropby.yourname.workers.dev/map.svg)`，网址后加 `?theme=dark` 是深色卡片 |
 
 ## 不统计自己
 
@@ -100,7 +109,7 @@
 
 | 设置 | 在哪里改 | 作用 |
 |---|---|---|
-| `ADMIN_PASSWORD` | Cloudflare → 你的 Worker → Settings → Variables and Secrets | 查看密码，改了以后所有人要重新登录 |
+| `ADMIN_PASSWORD` | Cloudflare → 你的 Worker → Settings → Variables and Secrets | 查看密码。留空则知道网址的人都能看，修改后所有人要重新登录 |
 | `SITES` | 你那份 repo 里的 `wrangler.jsonc` | 只接受这些网站的访问，例如 `yourname.github.io`，多个用逗号隔开，留空则不限制 |
 | `PUBLIC_MAP` | 你那份 repo 里的 `wrangler.jsonc` | 填 `off` 关闭公开小地图 |
 </details>
@@ -118,4 +127,4 @@ npm test
 `scripts/demo-data.mjs` 开头写了怎样导入演示数据。
 </details>
 
-<sub>地图轮廓来自 [Natural Earth](https://www.naturalearthdata.com/)，公有领域。</sub>
+<sub>地图轮廓来自 [Natural Earth](https://www.naturalearthdata.com/)，公有领域。字体 [Geist](https://github.com/vercel/geist-font)，SIL 开放字体许可证。</sub>

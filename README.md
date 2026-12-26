@@ -9,7 +9,7 @@ Runs on your own free Cloudflare account, so no shared counter site can break it
 
 [中文](README.zh.md) · [Set up](#set-up) · [FAQ](#faq) · MIT license
 
-<img src="docs/dashboard.png" width="820" alt="Dashboard with visit counts, daily chart, world map, sources and visit log">
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/dashboard-dark.png"><img src="docs/dashboard.png" width="820" alt="Dashboard with visit counts, daily chart, world map, sources and visit log"></picture>
 
 <sub>Demo data</sub>
 
@@ -30,10 +30,16 @@ About 5 minutes, no coding. You need a website whose HTML you can edit, such as 
 
 [![Deploy to Cloudflare](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/VVeiCao/dropby)
 
-Click the button. One page opens. On that page:
+Click the button.
 
-1. **Git account:** click **New GitHub connection**, pick **your own account** (not an organization), then click **Install & Authorize**. Cloudflare uses this to save your copy of Dropby on your GitHub.
-2. **ADMIN_PASSWORD:** make up a password of at least 8 characters. You will use it to open your dashboard.
+**First time only: connect GitHub.** Click **New GitHub connection**, pick **your own account** (not an organization), then click **Install & Authorize**. Cloudflare needs this to save your copy of Dropby on your GitHub. You then land on a "Select a repository" page. Ignore it and **click the Deploy to Cloudflare button above again**.
+
+Now fill in the form:
+
+1. **Git account:** choose your account.
+2. **ADMIN_PASSWORD:** decide who can see your visitors.
+   - **Leave it empty:** no password. Anyone with the address can see every visit: time, city and source.
+   - **Set a password** (at least 8 characters): only you can see them.
 3. **SITES:** type your website without `https://`, for example `yourname.github.io`.
 4. Leave everything else as it is and click **Deploy**. Wait until it finishes.
 
@@ -51,19 +57,22 @@ Save and publish your site.
 
 ### 4. Check that it works
 
-Visit your website, then open your address from step 2 and sign in with your password. Your own visit should be at the top of the list. After that, [stop counting yourself](#dont-count-yourself).
+Visit your website, then open your address from step 2. If you set a password, sign in. Your own visit should be at the top of the list, and the map should be at the bottom of your website. After that, [stop counting yourself](#dont-count-yourself).
 
 Nothing there? Turn off your ad blocker, check that the address in step 3 is yours, and check that `SITES` matches your website.
 
-## Put the map on your page
+## The map on your page
 
-<img src="docs/map.png" width="420" alt="World map with dots and a total visit count">
+<div align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/map-dark.svg"><img src="docs/map.svg" width="560" alt="World map with a warm light for each visitor location"></picture></div>
 
-```html
-<img src="https://dropby.yourname.workers.dev/map.svg" width="400" alt="Visitor map" onerror="this.remove()">
-```
+It appears at the bottom of your page by itself and takes on your page's own colors, light or dark. Each light is a place someone visited from, and the brighter side of the world is where it is daytime right now. It shows totals and rough locations only.
 
-Optional. Everyone can see it, but it only shows totals. For dark pages, add `?theme=dark` to the address.
+| I want to | Do this |
+|---|---|
+| Turn it off | Add `data-map="off"` to the line from step 3: `<script defer data-map="off" src="...">` |
+| Choose the look yourself | Add `data-theme="light"` or `data-theme="dark"` (a dark card) to that line |
+| Put it somewhere else | Add `<div id="dropby-map"></div>` where you want it. It fills that box. |
+| Use it as a picture, e.g. in a GitHub profile | `![Visitors](https://dropby.yourname.workers.dev/map.svg)`. Add `?theme=dark` for the dark card. |
 
 ## Don't count yourself
 
@@ -100,7 +109,7 @@ Private windows forget the opt-out, and Safari may forget it after about a week 
 
 | Setting | Where | What it does |
 |---|---|---|
-| `ADMIN_PASSWORD` | Cloudflare → your Worker → Settings → Variables and Secrets | Dashboard password. Changing it signs everyone out. |
+| `ADMIN_PASSWORD` | Cloudflare → your Worker → Settings → Variables and Secrets | Dashboard password. Empty means anyone with the address can look. Changing it signs everyone out. |
 | `SITES` | `wrangler.jsonc` in your copy of this repo | Only accept visits from these sites, e.g. `yourname.github.io`. Separate with commas. Empty accepts any site. |
 | `PUBLIC_MAP` | `wrangler.jsonc` in your copy of this repo | `off` hides the public map. |
 </details>
@@ -118,4 +127,4 @@ npm test
 `scripts/demo-data.mjs` explains how to load demo visits.
 </details>
 
-<sub>Map outline: [Natural Earth](https://www.naturalearthdata.com/), public domain.</sub>
+<sub>Map outline: [Natural Earth](https://www.naturalearthdata.com/), public domain. Typeface: [Geist](https://github.com/vercel/geist-font), SIL Open Font License.</sub>
