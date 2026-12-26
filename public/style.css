@@ -60,3 +60,5 @@ input[type=color]{width:40px;height:30px;padding:0;border:1px solid var(--line);
 .seg{display:flex;background:var(--page);border-radius:11px;padding:3px}.seg button{flex:1;padding:7px 8px;border-radius:9px;font-size:14px}.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px rgba(4,20,26,.14)}
 .check{display:flex;align-items:center;gap:9px}.controls .check span{margin:0;color:var(--ink);font-size:15px}.check input{width:17px;height:17px;accent-color:var(--bar)}
 #code{margin:0 0 14px;padding:16px;border-radius:12px;background:var(--page);font:13.5px/1.6 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere}#embed .primary{padding:10px 22px}.hint{color:var(--ink2);font-size:14px;margin:14px 0 0}
+.card .soft{background:var(--page)}.card .soft[aria-pressed=true]{background:var(--tint)}.card .soft:hover{background:var(--line)}
+#note{font-size:14px;color:var(--ink2)}#save-card .hint{margin:-8px 0 16px}.soft.btn{display:inline-block}#stage{overflow:hidden}
