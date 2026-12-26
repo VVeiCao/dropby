@@ -1,0 +1,35 @@
+{
+  "name": "dropby",
+  "version": "1.0.0",
+  "description": "Your own visitor map and visit log for a personal website, on your own free Cloudflare account.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test",
+    "build:map": "node scripts/build-map.mjs"
+  },
+  "cloudflare": {
+    "bindings": {
+      "ADMIN_PASSWORD": {
+        "description": "The password for **your** dashboard. Pick a long one (at least 8 characters)."
+      },
+      "SITES": {
+        "description": "Your website, e.g. `yourname.github.io`. Separate several with commas. Leave empty to accept any site."
+      },
+      "PUBLIC_MAP": {
+        "description": "`on` lets anyone load `/map.svg` (totals only). `off` disables it."
+      },
+      "DB": {
+        "description": "Stores your visits. Keep the suggested name."
+      }
+    }
+  },
+  "devDependencies": {
+    "miniflare": "^5.20261217.1",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2",
+    "wrangler": "^4.177.0"
+  }
+}

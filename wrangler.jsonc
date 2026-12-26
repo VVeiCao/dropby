@@ -1,0 +1,14 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dropby",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./public" },
+  // No database_id needed: Cloudflare creates the database on the first deploy.
+  "d1_databases": [{ "binding": "DB", "database_name": "dropby" }],
+  "vars": {
+    "SITES": "",
+    "PUBLIC_MAP": "on"
+  },
+  "observability": { "enabled": true }
+}
