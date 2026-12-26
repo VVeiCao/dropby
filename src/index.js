@@ -1,7 +1,7 @@
 import { DOTS, daylight, MAP_W, MAP_H, project } from "../public/world.js";
 
 const SESSION_GAP = 30 * 60;        // seconds without a page view before a new visit starts
-const LOGIN_DAYS = 30;
+const LOGIN_DAYS = 365;
 const PAGE_SIZE = 100;
 const MAX_CSV = 50000;
 const BOT = /bot|crawl|spider|slurp|preview|headless|lighthouse|monitor|curl|wget|python|scrapy|httpclient|facebookexternalhit|embedly/i;
@@ -45,68 +45,45 @@ function sameText(a, b) { // both are fixed-length digests
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
 
-const hasPassword = (env) => !isOpen(env) && String(env.ADMIN_PASSWORD).length >= 8;
-
-// "public" (or nothing) means the dashboard is open to anyone with the address.
-const isOpen = (env) => /^\s*(public)?\s*$/i.test(env.ADMIN_PASSWORD || "");
+// Settings and export always need this password. Whether others may look at the dashboard is a setting.
+const hasPassword = (env) => String(env.ADMIN_PASSWORD || "").trim().length >= 8;
 
 const allowedSites = (env) => String(env.SITES || "").toLowerCase().split(/[\s,]+/).filter(Boolean)
   .map((s) => s.replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^www\./, ""));
 
-// ---------- how the map looks on the owner's website ----------
+// ---------- settings ----------
 const HEX = /^#[0-9a-f]{6}$/i, pick = (v, list) => (list.includes(v) ? v : list[0]);
-const cleanStyle = (o) => {
+const clean = (o) => {
   o = o && typeof o === "object" ? o : {};
   return {
     look: pick(o.look, ["auto", "light", "dark"]), color: HEX.test(o.color) ? o.color : "", ink: HEX.test(o.ink) ? o.ink : "",
     size: Math.min(1200, Math.max(160, Math.round(Number(o.size)) || 520)), align: pick(o.align, ["center", "left", "right"]),
     count: o.count !== false, link: o.link !== false, show: o.show !== false,
+    open: o.open !== false, // anyone with the address may look at the dashboard
   };
 };
-let styleMemo = { at: 0, style: null };
-async function getStyle(env) {
-  if (!styleMemo.style || now() - styleMemo.at > 20) {
-    await setup(env.DB);
-    const row = await env.DB.prepare("SELECT v FROM meta WHERE k = 'style'").first();
-    let saved = null; try { saved = JSON.parse(row.v); } catch {}
-    styleMemo = { at: now(), style: cleanStyle(saved) };
-  }
-  return styleMemo.style;
+async function getSettings(env) {
+  await setup(env.DB);
+  const row = await env.DB.prepare("SELECT v FROM meta WHERE k = 'settings'").first();
+  let saved = null; try { saved = JSON.parse(row.v); } catch {}
+  return clean(saved);
 }
-// What the website gets: the map links to the dashboard only if the dashboard is open to everyone.
-const siteStyle = async (env) => { const s = await getStyle(env); return { ...s, link: s.link && isOpen(env), show: s.show && mapOn(env) }; };
 const mapOn = (env) => String(env.PUBLIC_MAP).toLowerCase() !== "off";
 const CORS = { "access-control-allow-origin": "*" };
-
-// With a password, the owner is whoever signed in. On an open dashboard, the first browser to save becomes the owner.
-const ownerKey = async (env) => { await setup(env.DB); return (await env.DB.prepare("SELECT v FROM meta WHERE k = 'owner'").first())?.v || ""; };
-const ownerCookie = (key, url) => ({ "set-cookie": setCookie(key, 400 * 86400, url, "hv_owner") });
-async function owner(req, env) {
-  if (!isOpen(env)) return { can: await signedIn(req, env), free: false };
-  const key = await ownerKey(env), m = (req.headers.get("cookie") || "").match(/(?:^|;\s*)hv_owner=([0-9a-f-]{72})/);
-  return { can: !!key && !!m && sameText(m[1], key), free: !key, key };
+// What the website gets. The map only links to the dashboard if visitors may see it.
+async function mapStyle(env) {
+  const { open, ...s } = await getSettings(env);
+  return { ...s, link: s.link && open, show: s.show && mapOn(env) };
 }
-async function styleApi(req, env, url) {
-  let who = await owner(req, env), headers = {};
+async function settingsApi(req, env) {
+  if (!hasPassword(env)) return json({ error: "no_password" }, 503);
+  if (!(await signedIn(req, env))) return json({ error: "login" }, 401);
   if (req.method === "POST") {
     let body; try { body = JSON.parse((await req.text()).slice(0, 2000)); } catch { return json({ error: "bad" }, 400); }
-    if (!who.can && who.free) {
-      const mine = crypto.randomUUID() + crypto.randomUUID();
-      await env.DB.prepare("INSERT OR IGNORE INTO meta VALUES ('owner', ?)").bind(mine).run();
-      const key = await ownerKey(env);
-      if (key === mine) { who = { can: true, free: false, key }; headers = ownerCookie(key, url); }
-    }
-    if (!who.can) return json({ error: isOpen(env) ? "not_owner" : "login" }, 403);
-    const style = cleanStyle(body);
-    await env.DB.prepare("INSERT INTO meta VALUES ('style', ?1) ON CONFLICT DO UPDATE SET v = ?1").bind(JSON.stringify(style)).run();
-    styleMemo = { at: now(), style };
+    await setup(env.DB);
+    await env.DB.prepare("INSERT INTO meta VALUES ('settings', ?1) ON CONFLICT DO UPDATE SET v = ?1").bind(JSON.stringify(clean(body))).run();
   }
-  return json({ style: await getStyle(env), can: who.can, free: who.free, open: isOpen(env), key: who.can && isOpen(env) ? who.key : undefined }, 200, headers);
-}
-async function claim(req, env, url) {
-  let given = ""; try { given = String((await req.json()).key || ""); } catch {}
-  const key = isOpen(env) ? await ownerKey(env) : "";
-  return key && sameText(given, key) ? json({ ok: true }, 200, ownerCookie(key, url)) : json({ error: "wrong" }, 403);
+  return json({ settings: await getSettings(env) });
 }
 
 // ---------- recording ----------
@@ -143,7 +120,7 @@ async function hit(req, env) {
     `UPDATE visits SET last = ?1, views = views + 1 WHERE id =
      (SELECT id FROM visits WHERE visitor = ?2 AND last > ?3 ORDER BY last DESC LIMIT 1)`
   ).bind(t, visitor, t - SESSION_GAP).run();
-  const answer = async () => { try { return json(await siteStyle(env), 200, CORS); } catch { return done; } };
+  const answer = async () => { try { return json(await mapStyle(env), 200, CORS); } catch { return done; } };
   if (cont.meta.changes) return answer();
   await env.DB.batch([
     env.DB.prepare(`INSERT INTO visits (ts, last, visitor, host, path, source, country, region, city, lat, lon)
@@ -181,8 +158,8 @@ async function login(req, env, url) {
   const exp = t + LOGIN_DAYS * 86400;
   return json({ ok: true }, 200, { "set-cookie": setCookie(`${exp}.${await hmac(env.ADMIN_PASSWORD, `s|${exp}`)}`, LOGIN_DAYS * 86400, url) });
 }
-const setCookie = (v, age, url, name = cookieName) =>
-  `${name}=${v}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${url.protocol === "https:" ? "; Secure" : ""}`;
+const setCookie = (v, age, url) =>
+  `${cookieName}=${v}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${age}${url.protocol === "https:" ? "; Secure" : ""}`;
 
 // ---------- reading ----------
 function filters(q) {
@@ -288,16 +265,14 @@ export default {
         if (!mapOn(env)) return new Response("Not found", { status: 404 });
         return await mapSvg(env, url.searchParams);
       }
-      if (p === "/style.json" && m === "GET") return json(await siteStyle(env), 200, CORS);
-      if (p === "/api/style" && (m === "GET" || m === "POST")) return await styleApi(req, env, url);
-      if (p === "/api/owner" && m === "POST") return await claim(req, env, url);
+      if (p === "/style.json" && m === "GET") return json(await mapStyle(env), 200, CORS);
+      if (p === "/api/settings" && (m === "GET" || m === "POST")) return await settingsApi(req, env);
       if (p === "/api/login" && m === "POST") return await login(req, env, url);
       if (p === "/api/logout" && m === "POST") return json({ ok: true }, 200, { "set-cookie": setCookie("", 0, url) });
       if (p === "/api/stats" || p === "/api/export.csv") {
-        const open = isOpen(env) && p === "/api/stats";
-        if (!open && !hasPassword(env)) return json({ error: "no_password" }, 503);
-        if (!open && !(await signedIn(req, env))) return json({ error: "login" }, 401);
-        return p === "/api/stats" ? json({ ...(await stats(env, url.searchParams)), open }) : await csv(env, url.searchParams);
+        const owner = await signedIn(req, env);
+        if (!owner && (p !== "/api/stats" || !(await getSettings(env)).open)) return hasPassword(env) ? json({ error: "login" }, 401) : json({ error: "no_password" }, 503);
+        return p === "/api/stats" ? json({ ...(await stats(env, url.searchParams)), owner }) : await csv(env, url.searchParams);
       }
     } catch (e) {
       console.error(p, e);
