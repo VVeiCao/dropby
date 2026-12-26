@@ -13,7 +13,7 @@
     }
 
     // The map goes into <div id="dropby-map"></div> if the page has one, otherwise to the end of the page.
-    // Its look comes from the settings page (/embed). data-... options on the script tag win over those.
+    // Its look comes from Settings in the dashboard. data-... options on the script tag win over those.
     // In the default look it is drawn in the page's own text color, so it blends in.
     var showMap = function (st) {
       st = st || {};
