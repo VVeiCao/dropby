@@ -1,23 +1,26 @@
+import { setupSettings, SETTINGS_TEXT } from "/settings.js";
 import { daylight, DOTS, MAP_W, MAP_H, project } from "/world.js";
 const T = {
-  en: { title: "Visitors", password: "Password", signin: "Sign in", refresh: "Refresh", embed: "Map on my site", export: "Export CSV", signout: "Sign out", dark: "Dark", light: "Light", other: "中文",
+  en: { title: "Visitors", password: "Password", signin: "Sign in", refresh: "Refresh", settings: "Settings", export: "Export CSV", signout: "Sign out", toDark: "Dark", toLight: "Light", other: "中文",
     today: "Today", week: "This week", month: "This month", all: "All time", map: "Where visitors are", sources: "Where they came from", more: "Show more",
     list: "Visits", chart: (n) => `Visits per day, last ${n} days`, time: "Time", country: "Country", city: "City", region: "Region", source: "Source", page: "First page", views: "Pages",
     direct: "Direct or unknown", unknown: "Unknown", none: "No visits in this period yet.", clear: "Show all", visits: (n) => `${n.toLocaleString("en")} visit${n === 1 ? "" : "s"}`, updated: "Updated",
-    no_password: "ADMIN_PASSWORD is too short. Use at least 8 characters in your Cloudflare Worker settings, then reload this page.", open: "Anyone with this address can see this page. To make it private, change ADMIN_PASSWORD from \"public\" to a password in your Cloudflare Worker settings.", wrong: "Wrong password.", too_many: "Too many tries. Wait 15 minutes.",
+    no_password: "Set ADMIN_PASSWORD (at least 8 characters) in your Cloudflare Worker settings, then reload this page.", wrong: "Wrong password.", too_many: "Too many tries. Wait 15 minutes.",
     limit: "Today's free Cloudflare quota is used up. It resets at 00:00 UTC.", server: "Could not load the data. Try Refresh.", login: "Please sign in again." },
-  zh: { title: "访客", password: "密码", signin: "登录", refresh: "刷新", embed: "主页地图", export: "导出 CSV", signout: "退出", dark: "深色", light: "浅色", other: "English",
+  zh: { title: "访客", password: "密码", signin: "登录", refresh: "刷新", settings: "设置", export: "导出 CSV", signout: "退出", toDark: "深色", toLight: "浅色", other: "English",
     today: "今天", week: "本周", month: "本月", all: "全部", map: "访客在哪里", sources: "从哪里来", more: "显示更多",
     list: "访问记录", chart: (n) => `每日访问量（最近 ${n} 天）`, time: "时间", country: "国家/地区", city: "城市", region: "区域", source: "来源", page: "进入页面", views: "浏览页数",
     direct: "直接访问或未知", unknown: "未知", none: "这段时间还没有访问。", clear: "显示全部", visits: (n) => `${n.toLocaleString("zh")} 次访问`, updated: "更新于",
-    no_password: "ADMIN_PASSWORD 太短。请在 Cloudflare 的 Worker 设置里改成至少 8 位，再刷新本页。", open: "知道网址的人都能看到这个页面。想设为私密，请在 Cloudflare 的 Worker 设置里把 ADMIN_PASSWORD 从 public 改成密码。", wrong: "密码不对。", too_many: "尝试次数太多，请 15 分钟后再试。",
+    no_password: "请先在 Cloudflare 的 Worker 设置里把 ADMIN_PASSWORD 设成至少 8 位的密码，再刷新本页。", wrong: "密码不对。", too_many: "尝试次数太多，请 15 分钟后再试。",
     limit: "今天的 Cloudflare 免费额度用完了，UTC 零点恢复。", server: "数据没有加载出来，请点刷新重试。", login: "请重新登录。" },
 };
+for (const l of ["en", "zh"]) Object.assign(T[l], SETTINGS_TEXT[l]);
 const $ = (id) => document.getElementById(id);
 const store = { get: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 let lang = store.get("hv-lang") || (navigator.language.startsWith("zh") ? "zh" : "en");
 let range = "today", source = null, place = null, data = null, rows = [], more = false, view = [0, 0, MAP_W, MAP_H], seq = 0, gate = "";
 const t = (k) => T[lang][k];
+let ui = null;
 let dark = store.get("hv-theme") === "dark"; // light unless you chose dark
 const paintTheme = () => { document.documentElement.dataset.theme = dark ? "dark" : "light"; };
 paintTheme();
@@ -154,13 +157,12 @@ function drawList() {
 }
 function draw() {
   labels(); if (!data) return;
-  $("export").hidden = $("logout").hidden = !!data.open; $("open-note").hidden = !data.open;
   drawTiles(); drawChips(); drawChart(); drawMap(); drawSources(); drawList();
 }
 function labels() {
   document.documentElement.lang = lang === "zh" ? "zh-CN" : "en"; document.title = "Dropby";
   for (const e of document.querySelectorAll("[data-t]")) e.textContent = t(e.dataset.t);
-  $("lang").textContent = t("other"); $("theme").textContent = t(dark ? "light" : "dark"); $("gate-msg").textContent = gate ? t(gate) : "";
+  $("lang").textContent = t("other"); ui?.draw(); $("theme").textContent = t(dark ? "toLight" : "toDark"); $("gate-msg").textContent = gate ? t(gate) : "";
 }
 function showGate(why) { gate = why; data = null; rows = []; $("app").hidden = true; $("gate").hidden = false; labels(); $("pw").focus(); }
 
@@ -194,7 +196,9 @@ $("login").addEventListener("submit", async (e) => {
     showGate((await r.json()).error || "server");
   } catch { showGate("server"); }
 });
-$("logout").onclick = async () => { await fetch("/api/logout", { method: "POST" }).catch(() => {}); seq++; showGate(""); };
+ui = setupSettings({ t, onClose: () => load(), signedOut: () => { seq++; data = null; load(); } });
+$("settings").onclick = () => ui.open(!!data?.owner);
+if (location.hash === "#settings") ui.open(false);
 $("refresh").onclick = load;
 $("lang").onclick = () => { lang = lang === "zh" ? "en" : "zh"; store.set("hv-lang", lang); draw(); };
 $("theme").onclick = () => { dark = !dark; store.set("hv-theme", dark ? "dark" : "light"); paintTheme(); labels(); };

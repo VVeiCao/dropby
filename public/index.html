@@ -26,11 +26,9 @@
       <div class="actions">
         <span id="status" role="status"></span>
         <button id="refresh" data-t="refresh"></button>
-        <a id="export" class="btn" data-t="export"></a>
-        <a href="/embed" class="btn" data-t="embed"></a>
         <button id="theme"></button>
         <button id="lang"></button>
-        <button id="logout" data-t="signout"></button>
+        <button id="settings" class="strong" data-t="settings"></button>
       </div>
     </header>
     <div id="map"></div>
@@ -48,8 +46,33 @@
     <p id="empty" hidden></p>
     <button id="more" hidden data-t="more"></button>
   </section>
-  <p id="open-note" data-t="open" hidden></p>
 </main>
+<dialog id="dialog" aria-labelledby="dialog-title">
+  <div class="bar"><h2 id="dialog-title" data-t="settings"></h2><span id="note" role="status"></span><button id="close" aria-label="×">×</button></div>
+  <form id="unlock">
+    <label for="pw2" data-t="ask"></label>
+    <div class="row"><input id="pw2" type="password" autocomplete="current-password" required><button class="primary" data-t="signin"></button></div>
+    <p id="unlock-msg" role="alert"></p>
+  </form>
+  <div id="panel" hidden>
+    <div id="stage"><img id="preview" alt=""></div>
+    <div class="controls">
+      <fieldset><legend data-t="look"></legend><div class="seg" id="look"></div></fieldset>
+      <fieldset><legend data-t="align"></legend><div class="seg" id="align"></div></fieldset>
+      <label><span data-t="color"></span><span class="row"><span id="swatches"></span><input type="color" id="color"></span></label>
+      <label id="ink-row"><span data-t="ink"></span><span class="row"><input type="color" id="ink"><button type="button" id="ink-auto" class="soft" data-t="match"></button></span></label>
+      <label class="wide"><span><span data-t="size"></span> <output id="size-out"></output></span><input type="range" id="size" min="200" max="1000" step="20"></label>
+      <label class="check"><input type="checkbox" id="show"><span data-t="show"></span></label>
+      <label class="check"><input type="checkbox" id="count"><span data-t="count"></span></label>
+    </div>
+    <div class="controls line">
+      <label class="check"><input type="checkbox" id="open"><span data-t="open"></span></label>
+      <label class="check" id="link-row"><input type="checkbox" id="link"><span data-t="link"></span></label>
+    </div>
+    <details><summary data-t="paste"></summary><pre id="code"></pre><button id="copy" class="soft" data-t="copy"></button></details>
+    <div class="row foot"><a id="export" class="soft" data-t="export"></a><button id="logout" class="soft" data-t="signout"></button></div>
+  </div>
+</dialog>
 <div id="tip" hidden></div>
 <script type="module" src="/app.js"></script>
 </body>
