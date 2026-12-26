@@ -81,17 +81,17 @@ run("password guessing is slowed, per address", async ({ login }) => {
   assert.equal((await login()).status, 429); assert.equal((await login(PW, "5.5.5.5")).status, 200);
 });
 
-run("a password that is too short never opens the dashboard", async ({ f, login }) => {
-  assert.equal((await login("short")).status, 503); assert.equal((await f("/api/stats")).status, 503);
-}, { ADMIN_PASSWORD: "short" });
+for (const pw of ["short", "publi", "public1"]) run(`too short a password never opens the dashboard: ${pw}`, async ({ f, login }) => {
+  assert.equal((await login(pw)).status, 503); assert.equal((await f("/api/stats")).status, 503);
+}, { ADMIN_PASSWORD: pw });
 
-run("no password: anyone can read, nobody can export, IDs still use a random secret", async ({ hit, f, db, login }) => {
+for (const pw of ["", "public", " Public "]) run(`"${pw}" as password: anyone can read, nobody can export, IDs still use a random secret`, async ({ hit, f, db, login }) => {
   await hit();
   const r = await f("/api/stats?since=0"); assert.equal(r.status, 200);
   const j = await r.json(); assert.equal(j.totals.total, 1); assert.equal(j.open, true); assert.ok(!("visitor" in j.list[0]));
-  assert.equal((await f("/api/export.csv")).status, 503); assert.equal((await login("")).status, 503);
+  assert.equal((await f("/api/export.csv")).status, 503); assert.equal((await login(pw)).status, 503);
   assert.ok((await db.prepare("SELECT v FROM meta WHERE k = 'salt'").first()).v.length > 60);
-}, { ADMIN_PASSWORD: "" });
+}, { ADMIN_PASSWORD: pw });
 
 run("filters, ranges and paging", async ({ hit, stats, db }) => {
   await hit({ body: { r: "https://google.com/" } }); await hit({ ip: "2.2.2.2", cf: PLACES.sh });
