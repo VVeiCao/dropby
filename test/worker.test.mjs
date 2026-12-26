@@ -26,7 +26,7 @@ const run = (name, fn, bindings) => test(name, async () => { const s = await sta
 run("records place, source and page; empty database works", async ({ hit, stats }) => {
   assert.equal((await stats()).totals.total, 0);
   const r = await hit({ body: { p: "/pub/", r: "https://www.google.com/search?q=secret" } });
-  assert.equal(r.status, 204); assert.equal(r.headers.get("access-control-allow-origin"), "*");
+  assert.equal(r.status, 200); assert.equal((await r.json()).look, "auto"); assert.equal(r.headers.get("access-control-allow-origin"), "*");
   await hit({ ip: "2.2.2.2", cf: PLACES.sh, body: { r: "https://me.github.io/x" } });
   await hit({ ip: "3.3.3.3", cf: PLACES.tor, body: { s: "newsletter", r: "https://t.co/a" } });
   const s = await stats();
@@ -130,6 +130,33 @@ run("map color and count can be changed", async ({ hit, f }) => {
   const get = async (q) => (await f("/map.svg" + q)).text();
   assert.match(await get("?accent=7048e8"), /fill="#7048e8"/); assert.match(await get("?theme=dark&accent=7048e8"), /fill="#7048e8"/);
   assert.ok(!(await get("?count=off")).includes("<text")); assert.ok(!(await get('?accent="onload=x')).includes("onload"));
+});
+const post = (f, p, body, cookie = "") => f(p, { method: "POST", body: JSON.stringify(body), headers: { cookie } });
+run("open dashboard: first to save owns the settings, others cannot change them", async ({ f, hit }) => {
+  let j = await (await f("/api/style")).json(); assert.equal(j.free, true); assert.equal(j.can, false); assert.equal(j.key, undefined);
+  const first = await post(f, "/api/style", { look: "dark", size: 400, color: "#7048e8" }); assert.equal(first.status, 200);
+  const cookie = first.headers.get("set-cookie").split(";")[0]; assert.match(first.headers.get("set-cookie"), /HttpOnly; SameSite=Strict/);
+  const { key } = await first.json(); assert.equal(key.length, 72);
+  j = await (await f("/api/style")).json(); assert.equal(j.can, false); assert.equal(j.free, false); assert.ok(!JSON.stringify(j).includes(key));
+  for (const c of ["", "hv_owner=" + "a".repeat(72)]) assert.equal((await post(f, "/api/style", { look: "light" }, c)).status, 403);
+  assert.equal((await post(f, "/api/owner", { key: "b".repeat(72) })).status, 403); assert.equal((await post(f, "/api/owner", { key: "" })).status, 403);
+  const other = await post(f, "/api/owner", { key }); assert.equal(other.status, 200);
+  assert.equal((await post(f, "/api/style", { size: 300 }, other.headers.get("set-cookie").split(";")[0])).status, 200);
+  assert.equal((await post(f, "/api/style", { look: "dark", size: 640 }, cookie)).status, 200);
+  const st = await (await f("/style.json")).json(); assert.equal(st.size, 640); assert.equal(st.link, true);
+  const h = await hit(); assert.equal((await h.json()).size, 640);
+}, { ADMIN_PASSWORD: "public" });
+run("private dashboard: only the password holder can change settings; the map never links to it", async ({ f, cookie }) => {
+  assert.equal((await post(f, "/api/style", { size: 300 })).status, 403); assert.equal((await post(f, "/api/owner", { key: "" })).status, 403);
+  const r = await post(f, "/api/style", { size: 300 }, await cookie()); assert.equal(r.status, 200); assert.equal((await r.json()).key, undefined);
+  const st = await (await f("/style.json")).json(); assert.equal(st.size, 300); assert.equal(st.link, false);
+});
+run("bad settings fall back to safe values", async ({ f, cookie }) => {
+  const c = await cookie();
+  for (const b of [null, [], 5, { look: "<script>", color: 'red"', ink: {}, size: "huge", align: 1, count: "x", extra: "y".repeat(500) }])
+    { const { style } = await (await post(f, "/api/style", b, c)).json(); assert.deepEqual(style, { look: "auto", color: "", ink: "", size: 520, align: "center", count: true, link: true, show: true }); }
+  assert.equal((await post(f, "/api/style", { size: 99999 }, c).then((r) => r.json())).style.size, 1200);
+  assert.equal((await f("/api/style", { method: "POST", body: "{", headers: { cookie: c } })).status, 400);
 });
 run("public map can be turned off", async ({ f }) => assert.equal((await f("/map.svg")).status, 404), { PUBLIC_MAP: "off" });
 
