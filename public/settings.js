@@ -1,10 +1,10 @@
 // The settings window: how the map looks on the website, and who may see the dashboard. Needs the password.
 export const SETTINGS_TEXT = {
   en: { ask: "Enter your password to change settings", look: "Map style", auto: "Blend in", light: "Light", dark: "Dark card", align: "Position", left: "Left", center: "Center", right: "Right", color: "Light color", ink: "Map and text color", match: "Match my page", size: "Width",
-    show: "Show the map on my website", count: "Show the visit count", open: "Anyone with the address can see this dashboard", link: "Clicking the map opens this dashboard", paste: "Code for your website", copy: "Copy", copied: "Copied",
+    show: "Show the map on my website", count: "Show the visit count", open: "Let anyone see this dashboard without a password", link: "Clicking the map opens this dashboard", paste: "Code for your website", copy: "Copy", copied: "Copied",
     saving: "Saving…", saved: "Saved. Reload your website to see it.", failed: "Could not save. Try again." },
   zh: { ask: "输入密码后修改设置", look: "地图样式", auto: "融入页面", light: "浅色", dark: "深色卡片", align: "位置", left: "靠左", center: "居中", right: "靠右", color: "灯光颜色", ink: "地图和文字颜色", match: "跟随我的网页", size: "宽度",
-    show: "在我的网站上显示地图", count: "显示访问次数", open: "知道网址的人都能看这个仪表盘", link: "点击地图打开这个仪表盘", paste: "放到网站里的代码", copy: "复制", copied: "已复制",
+    show: "在我的网站上显示地图", count: "显示访问次数", open: "不用密码，所有人都能看这个仪表盘", link: "点击地图打开这个仪表盘", paste: "放到网站里的代码", copy: "复制", copied: "已复制",
     saving: "正在保存…", saved: "已保存，刷新你的网站就能看到。", failed: "没有保存成功，请重试。" },
 };
 const $ = (id) => document.getElementById(id);
@@ -35,7 +35,6 @@ export function setupSettings({ t, onClose, signedOut }) {
     $("color").value = color; $("ink").value = s.ink || "#10262e"; $("ink-row").hidden = s.look !== "auto"; $("ink-auto").setAttribute("aria-pressed", !s.ink);
     $("size").value = s.size; $("size-out").textContent = s.size + " px"; $("code").textContent = code; $("export").href = "/api/export.csv";
     for (const k of ["count", "link", "show", "open"]) $(k).checked = s[k];
-    $("link-row").hidden = !s.open;
     const q = new URLSearchParams();
     if (s.look === "dark") q.set("theme", "dark"); else q.set("ink", (s.look === "auto" && s.ink ? s.ink : "#10262e").slice(1));
     if (s.color) q.set("accent", s.color.slice(1));

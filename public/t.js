@@ -22,7 +22,7 @@
       if (!on("map", st.show) || document.querySelector("img[data-dropby]")) return;
       var box = document.getElementById("dropby-map"), home = box || document.body, img = new Image(), last;
       var theme = opt("theme") || (st.look === "light" || st.look === "dark" ? st.look : ""), align = opt("align") || st.align;
-      var size = /^\d+$/.test(opt("size")) ? opt("size") + "px" : /^\d+(\.\d+)?(px|%|em|rem|vw)$/.test(opt("size")) ? opt("size") : (st.size || 520) + "px";
+      var size = /^\d+$/.test(opt("size")) ? opt("size") + "px" : /^\d+(\.\d+)?(px|%|em|rem|vw)$/.test(opt("size")) ? opt("size") : (st.size || 320) + "px";
       var hex = function (v) { // any CSS color to rrggbb
         if (!v) return "";
         var x = document.createElement("canvas").getContext("2d"); x.fillStyle = "#010203"; x.fillStyle = v;
