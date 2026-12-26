@@ -45,10 +45,10 @@ function sameText(a, b) { // both are fixed-length digests
 const json = (data, status = 200, headers = {}) =>
   new Response(JSON.stringify(data), { status, headers: { "content-type": "application/json", "cache-control": "no-store", ...headers } });
 
-const hasPassword = (env) => String(env.ADMIN_PASSWORD || "").length >= 8;
+const hasPassword = (env) => !isOpen(env) && String(env.ADMIN_PASSWORD).length >= 8;
 
-// No password at all means the dashboard is open to anyone with the address.
-const isOpen = (env) => !env.ADMIN_PASSWORD;
+// "public" (or nothing) means the dashboard is open to anyone with the address.
+const isOpen = (env) => /^\s*(public)?\s*$/i.test(env.ADMIN_PASSWORD || "");
 
 const allowedSites = (env) => String(env.SITES || "").toLowerCase().split(/[\s,]+/).filter(Boolean)
   .map((s) => s.replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^www\./, ""));
