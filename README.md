@@ -34,7 +34,7 @@ Click the button.
 Now fill in the form:
 
 1. **Git account:** choose your account.
-2. **ADMIN_PASSWORD:** make up a password of at least 8 characters. You need it to change settings.
+2. **ADMIN_PASSWORD:** make up a password of at least 8 characters. You need it to open your dashboard.
 3. **SITES:** type your website without `https://`, for example `yourname.github.io`.
 4. Leave everything else as it is and click **Deploy**. Wait until it finishes.
 
@@ -52,7 +52,7 @@ Save and publish your site.
 
 ### 4. Check that it works
 
-Visit your website, then open your address from step 2. Your own visit should be at the top of the list, and the map should be at the bottom of your website. After that, [stop counting yourself](#dont-count-yourself).
+Visit your website, then click the map, or open your address from step 2, and enter your password. Your own visit should be at the top of the list, and the map should be at the bottom of your website. After that, [stop counting yourself](#dont-count-yourself).
 
 Nothing there? Turn off your ad blocker, check that the address in step 3 is yours, and check that `SITES` matches your website.
 
@@ -92,7 +92,7 @@ Open `your-website/?notrack=1` once in each browser you use. To undo, open `your
 <details>
 <summary><b>Who can see my dashboard?</b></summary><br>
 
-Anyone with the address, including the time, city and source of each visit. To keep it to yourself, open **Settings** and turn off "Anyone with the address can see this dashboard". Changing settings and exporting always need your password.
+Only you. Clicking the map opens your dashboard, but it asks for your password. Visitors only see the map on your page, with totals and rough locations. To let everyone look, turn on "Let anyone see this dashboard without a password" in **Settings**. Changing settings and exporting always need the password.
 </details>
 
 <details>
@@ -124,7 +124,7 @@ Private windows forget the opt-out, and Safari may forget it after about a week 
 
 | Setting | Where | What it does |
 |---|---|---|
-| `ADMIN_PASSWORD` | Cloudflare → your Worker → Settings → Variables and Secrets | Password for Settings and CSV export. Changing it signs you out everywhere. |
+| `ADMIN_PASSWORD` | Cloudflare → your Worker → Settings → Variables and Secrets | Password for your dashboard. Changing it signs you out everywhere. |
 | `SITES` | `wrangler.jsonc` in your copy of this repo | Only accept visits from these sites, e.g. `yourname.github.io`. Separate with commas. Empty accepts any site. |
 | `PUBLIC_MAP` | `wrangler.jsonc` in your copy of this repo | `off` hides the public map. |
 </details>

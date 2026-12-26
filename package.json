@@ -13,7 +13,7 @@
   "cloudflare": {
     "bindings": {
       "ADMIN_PASSWORD": {
-        "description": "Make up a password (at least 8 characters). You need it to change settings. Anyone with the address can look at your dashboard until you turn that off in Settings."
+        "description": "Make up a password (at least 8 characters). You need it to open your dashboard and change settings."
       },
       "SITES": {
         "description": "Your website, e.g. `yourname.github.io`. Separate several with commas. Leave empty to accept any site."
